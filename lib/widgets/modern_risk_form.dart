@@ -25,6 +25,11 @@ class _ModernRiskFormState extends State<ModernRiskForm> {
   final _formKey = GlobalKey<FormState>();
   final _calculatorService = RiskCalculatorService();
   late Map<String, dynamic> _formData;
+  final PageController _pageController = PageController();
+  int _currentStep = 0;
+  bool _isNavigating = false; // Flag to prevent rapid clicks
+  static const int _totalSteps =
+      6; // Structure, Lines, Economic, Zones, Cost-Benefit, Review
 
   @override
   void initState() {
@@ -34,16 +39,120 @@ class _ModernRiskFormState extends State<ModernRiskForm> {
     // Calculations moved to post-frame callback to avoid initialization errors
   }
 
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
   void _calculateCollectionAreas() {
     try {
-      // Use pre-calculated values from sample data to avoid calculation errors
-      _formData['collectionAreaAD'] =
-          7447.84; // Pre-calculated from sample data
-      _formData['collectionAreaADJ'] = 0.0; // No adjacent structure
+      // Get current form values
+      double length = _formData['length']?.toDouble() ?? 0.0;
+      double width = _formData['width']?.toDouble() ?? 0.0;
+      double height = _formData['height']?.toDouble() ?? 0.0;
+      double adjLength = _formData['adjLength']?.toDouble() ?? 0.0;
+      double adjWidth = _formData['adjWidth']?.toDouble() ?? 0.0;
+      double adjHeight = _formData['adjHeight']?.toDouble() ?? 0.0;
+      double lengthPowerLine = _formData['lengthPowerLine']?.toDouble() ?? 0.0;
+      double lengthTlcLine = _formData['lengthTlcLine']?.toDouble() ?? 0.0;
+
+      // Create a minimal ZoneParameters object for calculations
+      // We only need the dimensions for collection area calculations
+      ZoneParameters tempParams = ZoneParameters(
+        length: length,
+        width: width,
+        height: height,
+        locationFactorKey: _formData['locationFactorKey']?.toString() ??
+            'Isolated Structure (Within a distance of 3H)',
+        lightningFlashDensity:
+            _formData['lightningFlashDensity']?.toDouble() ?? 15.0,
+        environmentalFactorKey:
+            _formData['environmentalFactorKey']?.toString() ?? 'Suburban',
+        lpsStatus: _formData['lpsStatus']?.toString() ??
+            'Structure is not Protected by an LPS',
+        constructionMaterial: _formData['constructionMaterial']?.toString() ??
+            'Masonry, brick, concrete',
+        meshWidth1: _formData['meshWidth1']?.toDouble() ?? 0.0,
+        meshWidth2: _formData['meshWidth2']?.toDouble() ?? 0.0,
+        equipotentialBonding:
+            _formData['equipotentialBonding']?.toString() ?? 'No SPD',
+        spdProtectionLevel: _formData['spdProtectionLevel']?.toString() ??
+            'No coordinated SPD system',
+        lengthPowerLine: lengthPowerLine,
+        installationPowerLine:
+            _formData['installationPowerLine']?.toString() ?? 'Overhead Line',
+        lineTypePowerLine: _formData['lineTypePowerLine']?.toString() ??
+            'Low-Voltage Power, TLC or data line',
+        powerShielding: _formData['powerShielding']?.toString() ??
+            'Unshielded overhead line',
+        powerShieldingFactorKs1:
+            _formData['powerShieldingFactorKs1']?.toDouble() ?? 0.0,
+        spacingPowerLine: _formData['spacingPowerLine']?.toDouble() ?? 0.0,
+        powerTypeCT: _formData['powerTypeCT']?.toString() ?? '',
+        lengthTlcLine: lengthTlcLine,
+        installationTlcLine:
+            _formData['installationTlcLine']?.toString() ?? 'Overhead Line',
+        lineTypeTlcLine: _formData['lineTypeTlcLine']?.toString() ??
+            'Low-Voltage Power, TLC or data line',
+        tlcShielding:
+            _formData['tlcShielding']?.toString() ?? 'Unshielded overhead line',
+        tlcShieldingFactorKs1:
+            _formData['tlcShieldingFactorKs1']?.toDouble() ?? 0.0,
+        spacingTlcLine: _formData['spacingTlcLine']?.toDouble() ?? 0.0,
+        teleTypeCT: _formData['teleTypeCT']?.toString() ?? '',
+        adjLength: adjLength,
+        adjWidth: adjWidth,
+        adjHeight: adjHeight,
+        adjLocationFactor: _formData['adjLocationFactor']?.toString() ??
+            'Isolated Structure (Within a distance of 3H)',
+        reductionFactorRT: _formData['reductionFactorRT']?.toDouble() ?? 0.0,
+        lossTypeLT: _formData['lossTypeLT']?.toString() ?? 'All types',
+        exposureTimeTZ: _formData['exposureTimeTZ']?.toDouble() ?? 8760.0,
+        exposedPersonsNZ: _formData['exposedPersonsNZ']?.toDouble() ?? 0.0,
+        totalPersonsNT: _formData['totalPersonsNT']?.toDouble() ?? 0.0,
+        shockProtectionPTA: _formData['shockProtectionPTA']?.toString() ??
+            'No protection measures',
+        shockProtectionPTU: _formData['shockProtectionPTU']?.toString() ??
+            'No protection measure',
+        fireProtection:
+            _formData['fireProtection']?.toString() ?? 'No measures',
+        fireRisk: _formData['fireRisk']?.toString() ?? 'Fire(Ordinary)',
+      );
+
+      // Calculate collection areas using the calculator service
+      double ad = _calculatorService.calculateAD(tempParams);
+      double am = _calculatorService.calculateAM(tempParams);
+      double alp = _calculatorService.calculateALP(tempParams);
+      double alt = _calculatorService.calculateALT(tempParams);
+      double aip = _calculatorService.calculateAIP(tempParams);
+      double ait = _calculatorService.calculateAIT(tempParams);
+      double adjp = _calculatorService.calculateADJP(tempParams);
+      double adjt = _calculatorService.calculateADJT(tempParams);
+
+      // Update form data with calculated values
+      _formData['collectionAreaAD'] = ad;
+      _formData['collectionAreaAM'] = am;
+      _formData['collectionAreaALP'] = alp;
+      _formData['collectionAreaALT'] = alt;
+      _formData['collectionAreaAIP'] = aip;
+      _formData['collectionAreaAIT'] = ait;
+      _formData['collectionAreaADJP'] = adjp;
+      _formData['collectionAreaADJT'] = adjt;
+
+      // For backward compatibility, also set ADJ as the sum of ADJP and ADJT
+      _formData['collectionAreaADJ'] = adjp + adjt;
     } catch (e) {
       print('Error calculating collection areas: $e');
-      // Fallback to sample data values
-      _formData['collectionAreaAD'] = 7447.84;
+      // Fallback to zero if calculation fails
+      _formData['collectionAreaAD'] = 0.0;
+      _formData['collectionAreaAM'] = 0.0;
+      _formData['collectionAreaALP'] = 0.0;
+      _formData['collectionAreaALT'] = 0.0;
+      _formData['collectionAreaAIP'] = 0.0;
+      _formData['collectionAreaAIT'] = 0.0;
+      _formData['collectionAreaADJP'] = 0.0;
+      _formData['collectionAreaADJT'] = 0.0;
       _formData['collectionAreaADJ'] = 0.0;
     }
 
@@ -667,1019 +776,1507 @@ class _ModernRiskFormState extends State<ModernRiskForm> {
     }
   }
 
+  void _nextStep() {
+    if (_isNavigating) return; // Prevent rapid clicks
+
+    if (_currentStep < _totalSteps - 1) {
+      if (_validateCurrentStep()) {
+        setState(() {
+          _isNavigating = true;
+        });
+
+        final nextStep = _currentStep + 1;
+        _pageController
+            .animateToPage(
+          nextStep,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeInOut,
+        )
+            .then((_) {
+          // Re-enable navigation after animation completes
+          if (mounted) {
+            setState(() {
+              _isNavigating = false;
+            });
+          }
+        });
+        // State will be updated via onPageChanged callback
+      }
+    }
+  }
+
+  void _previousStep() {
+    if (_isNavigating) return; // Prevent rapid clicks
+
+    if (_currentStep > 0) {
+      setState(() {
+        _isNavigating = true;
+      });
+
+      final prevStep = _currentStep - 1;
+      _pageController
+          .animateToPage(
+        prevStep,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+      )
+          .then((_) {
+        // Re-enable navigation after animation completes
+        if (mounted) {
+          setState(() {
+            _isNavigating = false;
+          });
+        }
+      });
+      // State will be updated via onPageChanged callback
+    }
+  }
+
+  void _onPageChanged(int page) {
+    if (page != _currentStep) {
+      setState(() {
+        _currentStep = page;
+      });
+    }
+  }
+
+  bool _validateCurrentStep() {
+    // Validate only the current step's fields
+    switch (_currentStep) {
+      case 0: // Structure & Environment
+        return _validateStructureStep();
+      case 1: // Power & Telecom Lines
+        return _validateLinesStep();
+      case 2: // Economic & Cultural
+        return _validateEconomicStep();
+      case 3: // Zones
+        return _validateZonesStep();
+      case 4: // Cost-Benefit
+        return _validateCostBenefitStep();
+      case 5: // Review
+        return true; // Review page doesn't need validation
+      default:
+        return true;
+    }
+  }
+
+  bool _validateStructureStep() {
+    if ((_formData['length']?.toDouble() ?? 0.0) <= 0) {
+      _showError('Please enter a valid length');
+      return false;
+    }
+    if ((_formData['width']?.toDouble() ?? 0.0) <= 0) {
+      _showError('Please enter a valid width');
+      return false;
+    }
+    if ((_formData['height']?.toDouble() ?? 0.0) <= 0) {
+      _showError('Please enter a valid height');
+      return false;
+    }
+    if ((_formData['lightningFlashDensity']?.toDouble() ?? 0.0) <= 0) {
+      _showError('Please enter a valid lightning flash density');
+      return false;
+    }
+    return true;
+  }
+
+  bool _validateLinesStep() {
+    // Lines are optional, so no validation needed
+    return true;
+  }
+
+  bool _validateEconomicStep() {
+    // Economic fields are mostly optional
+    return true;
+  }
+
+  bool _validateZonesStep() {
+    final totalZones = (_formData['totalZones']?.toDouble() ?? 0.0).toInt();
+    if (totalZones <= 0) {
+      _showError('Please enter at least 1 zone');
+      return false;
+    }
+    // Validate persons in each zone
+    for (int i = 0; i < totalZones; i++) {
+      final persons = _formData['personsZone$i']?.toDouble() ?? 0.0;
+      if (persons < 0) {
+        _showError('Please enter valid number of persons for Zone $i');
+        return false;
+      }
+    }
+    return true;
+  }
+
+  bool _validateCostBenefitStep() {
+    if ((_formData['buildingCostMillions']?.toDouble() ?? 0.0) <= 0) {
+      _showError('Please enter a valid building cost');
+      return false;
+    }
+    if ((_formData['protectionCostMillions']?.toDouble() ?? 0.0) <= 0) {
+      _showError('Please enter a valid protection cost');
+      return false;
+    }
+    return true;
+  }
+
+  void _showError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            const Icon(Icons.error, color: Colors.white),
+            const SizedBox(width: 8),
+            Expanded(child: Text(message)),
+          ],
+        ),
+        backgroundColor: Colors.red,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.all(8),
       child: Form(
         key: _formKey,
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Modern sections with cards
-              _buildModernSection(
-                'Structure Dimensions',
-                Icons.business,
-                Colors.blue,
-                [
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      if (constraints.maxWidth < 600) {
-                        // Mobile: Stack vertically
-                        return Column(
-                          children: [
-                            _buildNumberField(
-                                'Length (m)', 'length', Icons.straighten),
-                            const SizedBox(height: 16),
-                            _buildNumberField(
-                                'Width (m)', 'width', Icons.straighten),
-                          ],
-                        );
-                      } else {
-                        // Desktop: Side by side
-                        return Row(
-                          children: [
-                            Expanded(
-                                child: _buildNumberField(
-                                    'Length (m)', 'length', Icons.straighten)),
-                            const SizedBox(width: 16),
-                            Expanded(
-                                child: _buildNumberField(
-                                    'Width (m)', 'width', Icons.straighten)),
-                          ],
-                        );
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  _buildNumberField('Height (m)', 'height', Icons.height),
-                  const SizedBox(height: 16),
-                  _buildDropdownField(
-                    'Construction Material (Type of Structure)',
-                    'constructionMaterial',
-                    Icons.construction,
-                    [
-                      'Masonry, brick, concrete',
-                      'Metal',
-                      'Wood, reinforced concrete',
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  _buildBooleanDropdownField('Is it a Complex Structure?',
-                      'isComplexStructure', Icons.business_center),
-                  const SizedBox(height: 16),
-                  _buildReadOnlyField('Collection Area (m²)',
-                      'collectionAreaAD', Icons.calculate, 'Auto-calculated'),
+        child: Column(
+          children: [
+            // Step indicator
+            _buildStepIndicator(),
+            const SizedBox(height: 16),
+            // Form content
+            Expanded(
+              child: PageView(
+                controller: _pageController,
+                physics: const NeverScrollableScrollPhysics(),
+                onPageChanged: _onPageChanged,
+                children: [
+                  _buildStep1Structure(), // Step 1: Structure & Environment
+                  _buildStep2Lines(), // Step 2: Power & Telecom Lines
+                  _buildStep3Economic(), // Step 3: Economic & Cultural
+                  _buildStep4Zones(), // Step 4: Zones
+                  _buildStep5CostBenefit(), // Step 5: Cost-Benefit
+                  _buildStep6Review(), // Step 6: Review
                 ],
               ),
+            ),
+            // Navigation buttons
+            _buildNavigationButtons(),
+          ],
+        ),
+      ),
+    );
+  }
 
-              const SizedBox(height: 16),
-
-              _buildModernSection(
-                'Adjacent Structure Dimensions (If Any)',
-                Icons.business,
-                Colors.indigo,
-                [
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      if (constraints.maxWidth < 600) {
-                        // Mobile: Stack vertically
-                        return Column(
-                          children: [
-                            _buildNumberField('Adjacent Structure Length (m)',
-                                'adjLength', Icons.straighten),
-                            const SizedBox(height: 16),
-                            _buildNumberField('Adjacent Structure Width (m)',
-                                'adjWidth', Icons.straighten),
-                          ],
-                        );
-                      } else {
-                        // Desktop: Side by side
-                        return Row(
-                          children: [
-                            Expanded(
-                                child: _buildNumberField(
-                                    'Adjacent Structure Length (m)',
-                                    'adjLength',
-                                    Icons.straighten)),
-                            const SizedBox(width: 16),
-                            Expanded(
-                                child: _buildNumberField(
-                                    'Adjacent Structure Width (m)',
-                                    'adjWidth',
-                                    Icons.straighten)),
-                          ],
-                        );
-                      }
-                    },
+  Widget _buildStepIndicator() {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: List.generate(_totalSteps, (index) {
+          final isActive = index == _currentStep;
+          final isCompleted = index < _currentStep;
+          return Expanded(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Container(
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: isCompleted || isActive
+                          ? Theme.of(context).colorScheme.primary
+                          : Colors.grey[300],
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
-                  const SizedBox(height: 16),
-                  _buildNumberField('Adjacent Structure Height (m)',
-                      'adjHeight', Icons.height),
-                  const SizedBox(height: 16),
-                  _buildReadOnlyField(
-                      'Collection Area of Adjacent Structure (m²)',
-                      'collectionAreaADJ',
-                      Icons.calculate,
-                      'Auto-calculated'),
+                ),
+                Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    color: isCompleted || isActive
+                        ? Theme.of(context).colorScheme.primary
+                        : Colors.grey[300],
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: isCompleted
+                        ? const Icon(Icons.check, color: Colors.white, size: 16)
+                        : Text(
+                            '${index + 1}',
+                            style: TextStyle(
+                              color: isActive ? Colors.white : Colors.grey[600],
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                            ),
+                          ),
+                  ),
+                ),
+                if (index < _totalSteps - 1)
+                  Expanded(
+                    child: Container(
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: isCompleted
+                            ? Theme.of(context).colorScheme.primary
+                            : Colors.grey[300],
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        }),
+      ),
+    );
+  }
+
+  Widget _buildNavigationButtons() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withOpacity(0.2),
+            blurRadius: 4,
+            offset: const Offset(0, -2),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          if (_currentStep > 0)
+            ElevatedButton.icon(
+              onPressed: _isNavigating ? null : _previousStep,
+              icon: const Icon(Icons.arrow_back, size: 18),
+              label: const Text('Previous', style: TextStyle(fontSize: 14)),
+              style: ElevatedButton.styleFrom(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                elevation: 0,
+              ),
+            )
+          else
+            const SizedBox.shrink(),
+          if (_currentStep < _totalSteps - 1)
+            ElevatedButton.icon(
+              onPressed: _isNavigating ? null : _nextStep,
+              icon: const Icon(Icons.arrow_forward, size: 18),
+              label: const Text('Next', style: TextStyle(fontSize: 14)),
+              style: ElevatedButton.styleFrom(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                elevation: 0,
+              ),
+            )
+          else
+            Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    Theme.of(context).colorScheme.primary,
+                    Theme.of(context).colorScheme.secondary
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: ElevatedButton.icon(
+                onPressed: widget.isCalculating ? null : _calculateRisk,
+                icon: widget.isCalculating
+                    ? _buildLoadingAnimation()
+                    : const Icon(Icons.calculate,
+                        color: Colors.white, size: 18),
+                label: Text(
+                  widget.isCalculating ? 'Calculating...' : 'Calculate Risk',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.transparent,
+                  shadowColor: Colors.transparent,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  // Step 1: Structure & Environment
+  Widget _buildStep1Structure() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildModernSection(
+            'Structure Dimensions',
+            Icons.business,
+            const Color(0xFF2196F3), // Blue
+            [
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  if (constraints.maxWidth < 600) {
+                    // Mobile: Stack vertically
+                    return Column(
+                      children: [
+                        _buildNumberField(
+                            'Length (m)', 'length', Icons.straighten),
+                        const SizedBox(height: 10),
+                        _buildNumberField(
+                            'Width (m)', 'width', Icons.straighten),
+                      ],
+                    );
+                  } else {
+                    // Desktop: Side by side
+                    return Row(
+                      children: [
+                        Expanded(
+                            child: _buildNumberField(
+                                'Length (m)', 'length', Icons.straighten)),
+                        const SizedBox(width: 10),
+                        Expanded(
+                            child: _buildNumberField(
+                                'Width (m)', 'width', Icons.straighten)),
+                      ],
+                    );
+                  }
+                },
+              ),
+              const SizedBox(height: 10),
+              _buildNumberField('Height (m)', 'height', Icons.height),
+              const SizedBox(height: 10),
+              _buildDropdownField(
+                'Construction Material (Type of Structure)',
+                'constructionMaterial',
+                Icons.construction,
+                [
+                  'Masonry, brick, concrete',
+                  'Metal',
+                  'Wood, reinforced concrete',
                 ],
               ),
-
-              const SizedBox(height: 16),
-
-              _buildModernSection(
-                'Environmental Influences and Structure Attributes',
-                Icons.cloud,
-                Colors.green,
-                [
-                  _buildDropdownField('Location Factor', 'locationFactorKey',
-                      Icons.location_on, locationFactorCD.keys.toList()),
-                  const SizedBox(height: 16),
-                  _buildNumberField('Lightning Flash Density',
-                      'lightningFlashDensity', Icons.flash_on),
-                  const SizedBox(height: 16),
-                  _buildDropdownField('LPS Status', 'lpsStatus', Icons.shield,
-                      protectionPhysicalDamage.keys.toList()),
-                  const SizedBox(height: 16),
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      if (constraints.maxWidth < 600) {
-                        // Mobile: Stack vertically
-                        return Column(
-                          children: [
-                            _buildNumberField(
-                                'Mesh width (m)', 'meshWidth1', Icons.grid_on),
-                            const SizedBox(height: 16),
-                            _buildNumberField('Internal shield width (m)',
-                                'meshWidth2', Icons.shield_outlined),
-                          ],
-                        );
-                      } else {
-                        // Desktop: Side by side
-                        return Row(
-                          children: [
-                            Expanded(
-                                child: _buildNumberField('Mesh width (m)',
-                                    'meshWidth1', Icons.grid_on)),
-                            const SizedBox(width: 16),
-                            Expanded(
-                                child: _buildNumberField(
-                                    'Internal shield width (m)',
-                                    'meshWidth2',
-                                    Icons.shield_outlined)),
-                          ],
-                        );
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      if (constraints.maxWidth < 600) {
-                        // Mobile: Stack vertically
-                        return Column(
-                          children: [
-                            _buildReadOnlyField(
+              const SizedBox(height: 10),
+              _buildBooleanDropdownField('Is it a Complex Structure?',
+                  'isComplexStructure', Icons.business_center),
+              const SizedBox(height: 10),
+              _buildReadOnlyField('Collection Area (m²)', 'collectionAreaAD',
+                  Icons.calculate, 'Auto-calculated'),
+            ],
+          ),
+          const SizedBox(height: 10),
+          _buildModernSection(
+            'Adjacent Structure Dimensions (If Any)',
+            Icons.business,
+            const Color(0xFF2196F3), // Blue
+            [
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  if (constraints.maxWidth < 600) {
+                    // Mobile: Stack vertically
+                    return Column(
+                      children: [
+                        _buildNumberField('Adjacent Structure Length (m)',
+                            'adjLength', Icons.straighten),
+                        const SizedBox(height: 10),
+                        _buildNumberField('Adjacent Structure Width (m)',
+                            'adjWidth', Icons.straighten),
+                      ],
+                    );
+                  } else {
+                    // Desktop: Side by side
+                    return Row(
+                      children: [
+                        Expanded(
+                            child: _buildNumberField(
+                                'Adjacent Structure Length (m)',
+                                'adjLength',
+                                Icons.straighten)),
+                        const SizedBox(width: 10),
+                        Expanded(
+                            child: _buildNumberField(
+                                'Adjacent Structure Width (m)',
+                                'adjWidth',
+                                Icons.straighten)),
+                      ],
+                    );
+                  }
+                },
+              ),
+              const SizedBox(height: 10),
+              _buildNumberField(
+                  'Adjacent Structure Height (m)', 'adjHeight', Icons.height),
+              const SizedBox(height: 10),
+              _buildReadOnlyField('Collection Area of Adjacent Structure (m²)',
+                  'collectionAreaADJ', Icons.calculate, 'Auto-calculated'),
+            ],
+          ),
+          const SizedBox(height: 10),
+          _buildModernSection(
+            'Environmental Influences and Structure Attributes',
+            Icons.cloud,
+            const Color(0xFF4CAF50), // Green
+            [
+              _buildDropdownField('Location Factor', 'locationFactorKey',
+                  Icons.location_on, locationFactorCD.keys.toList()),
+              const SizedBox(height: 10),
+              _buildNumberField('Lightning Flash Density',
+                  'lightningFlashDensity', Icons.flash_on),
+              const SizedBox(height: 10),
+              _buildDropdownField('LPS Status', 'lpsStatus', Icons.shield,
+                  protectionPhysicalDamage.keys.toList()),
+              const SizedBox(height: 10),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  if (constraints.maxWidth < 600) {
+                    // Mobile: Stack vertically
+                    return Column(
+                      children: [
+                        _buildNumberField(
+                            'Mesh width (m)', 'meshWidth1', Icons.grid_on),
+                        const SizedBox(height: 10),
+                        _buildNumberField('Internal shield width (m)',
+                            'meshWidth2', Icons.shield_outlined),
+                      ],
+                    );
+                  } else {
+                    // Desktop: Side by side
+                    return Row(
+                      children: [
+                        Expanded(
+                            child: _buildNumberField(
+                                'Mesh width (m)', 'meshWidth1', Icons.grid_on)),
+                        const SizedBox(width: 10),
+                        Expanded(
+                            child: _buildNumberField(
+                                'Internal shield width (m)',
+                                'meshWidth2',
+                                Icons.shield_outlined)),
+                      ],
+                    );
+                  }
+                },
+              ),
+              const SizedBox(height: 10),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  if (constraints.maxWidth < 600) {
+                    // Mobile: Stack vertically
+                    return Column(
+                      children: [
+                        _buildReadOnlyField(
+                            'Shielding Factor Ks1',
+                            'shieldingFactorKs1',
+                            Icons.electrical_services,
+                            'Auto-calculated: IF(wm1=0, 1, wm1*0.12)'),
+                        const SizedBox(height: 10),
+                        _buildReadOnlyField(
+                            'Shielding Factor Ks2',
+                            'shieldingFactorKs2',
+                            Icons.electrical_services,
+                            'Auto-calculated: IF(wm2=0, 1, wm2*0.12)'),
+                      ],
+                    );
+                  } else {
+                    // Desktop: Side by side
+                    return Row(
+                      children: [
+                        Expanded(
+                            child: _buildReadOnlyField(
                                 'Shielding Factor Ks1',
                                 'shieldingFactorKs1',
                                 Icons.electrical_services,
-                                'Auto-calculated: IF(wm1=0, 1, wm1*0.12)'),
-                            const SizedBox(height: 16),
-                            _buildReadOnlyField(
+                                'Auto-calculated: IF(wm1=0, 1, wm1*0.12)')),
+                        const SizedBox(width: 10),
+                        Expanded(
+                            child: _buildReadOnlyField(
                                 'Shielding Factor Ks2',
                                 'shieldingFactorKs2',
                                 Icons.electrical_services,
-                                'Auto-calculated: IF(wm2=0, 1, wm2*0.12)'),
-                          ],
-                        );
-                      } else {
-                        // Desktop: Side by side
-                        return Row(
-                          children: [
-                            Expanded(
-                                child: _buildReadOnlyField(
-                                    'Shielding Factor Ks1',
-                                    'shieldingFactorKs1',
-                                    Icons.electrical_services,
-                                    'Auto-calculated: IF(wm1=0, 1, wm1*0.12)')),
-                            const SizedBox(width: 16),
-                            Expanded(
-                                child: _buildReadOnlyField(
-                                    'Shielding Factor Ks2',
-                                    'shieldingFactorKs2',
-                                    Icons.electrical_services,
-                                    'Auto-calculated: IF(wm2=0, 1, wm2*0.12)')),
-                          ],
-                        );
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  _buildDropdownField(
-                      'Equipotential Bonding',
-                      'equipotentialBonding',
-                      Icons.link,
-                      equipotentialBondingPEB.keys.toList()),
-                  const SizedBox(height: 16),
-                  _buildDropdownField(
-                      'Location Factor of Adjacent Structure',
-                      'adjLocationFactor',
-                      Icons.location_city,
-                      locationFactorCD.keys.toList()),
-                  const SizedBox(height: 16),
-                  _buildBooleanDropdownField(
-                      'Does this Building provide services to the public?',
-                      'buildingProvidesServices',
-                      Icons.public),
-                  const SizedBox(height: 16),
-                  _buildBooleanDropdownField(
-                      'Does this building have cultural value?',
-                      'buildingHasCulturalValue',
-                      Icons.museum),
-                ],
+                                'Auto-calculated: IF(wm2=0, 1, wm2*0.12)')),
+                      ],
+                    );
+                  }
+                },
               ),
+              const SizedBox(height: 10),
+              _buildDropdownField(
+                  'Equipotential Bonding',
+                  'equipotentialBonding',
+                  Icons.link,
+                  equipotentialBondingPEB.keys.toList()),
+              const SizedBox(height: 10),
+              _buildDropdownField(
+                  'Location Factor of Adjacent Structure',
+                  'adjLocationFactor',
+                  Icons.location_city,
+                  locationFactorCD.keys.toList()),
+              const SizedBox(height: 10),
+              _buildBooleanDropdownField(
+                  'Does this Building provide services to the public?',
+                  'buildingProvidesServices',
+                  Icons.public),
+              const SizedBox(height: 10),
+              _buildBooleanDropdownField(
+                  'Does this building have cultural value?',
+                  'buildingHasCulturalValue',
+                  Icons.museum),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 
-              const SizedBox(height: 16),
+  // Step 2: Power & Telecom Lines
+  Widget _buildStep2Lines() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildModernSection(
+            'Power Line Parameters',
+            Icons.electrical_services,
+            const Color(0xFF2196F3), // Blue
+            [
+              _buildNumberField(
+                  'Length of Line (m)', 'lengthPowerLine', Icons.timeline),
+              const SizedBox(height: 10),
+              _buildDropdownField(
+                  'Type of Installation',
+                  'installationPowerLine',
+                  Icons.power,
+                  installationFactorCI.keys.toList()),
+              const SizedBox(height: 10),
+              _buildDropdownField('Line Type', 'lineTypePowerLine', Icons.cable,
+                  lineTypeFactorCT.keys.toList()),
+              const SizedBox(height: 10),
+              _buildDropdownField(
+                  'Environmental Factor',
+                  'environmentalFactorKey',
+                  Icons.nature,
+                  environmentalFactorCE.keys.toList()),
+              const SizedBox(height: 10),
+              _buildDropdownField(
+                  'Shielding, Earthing & Insulation (CLD)',
+                  'powerShielding',
+                  Icons.shield_outlined,
+                  lineShieldingCLD.keys.toList()),
+              const SizedBox(height: 10),
+              _buildDropdownField(
+                  'Shielding, Earthing & Insulation (CLI)',
+                  'powerCLI',
+                  Icons.shield_outlined,
+                  lineShieldingCLD.keys.toList()),
+              const SizedBox(height: 10),
+              _buildDropdownField('Withstand voltage of internal system (UW)',
+                  'powerUW', Icons.bolt, ['1.5', '1', '2.5', '4', '6']),
+              const SizedBox(height: 10),
+              _buildDropdownField(
+                  'Line Shielding (PLD)', 'powerPLD', Icons.shield, [
+                'Overhead',
+                'Buried, Unshielded/shielded(not bonded)',
+                'Overhead/Buried, Unshielded/shielded(not bonded)',
+                'Shielded overhead or buried line (5W/km<RS<20W/km)',
+                'Shielded overhead or buried line (1W/km<RS<5W/km)',
+                'Shielded overhead or buried line (RS<1W/km)'
+              ]),
+              const SizedBox(height: 10),
+              _buildDropdownField('Shielding Near Line (PLI)', 'powerPLI',
+                  Icons.shield, ['1.5', '1', '2.5', '4', '6']),
+              const SizedBox(height: 10),
+              _buildNumberField(
+                  'Impulse withstand voltage (resistibility) (KS4)',
+                  'powerKS4',
+                  Icons.electrical_services),
+              const SizedBox(height: 10),
+              _buildDropdownField(
+                  'Internal wiring: Routing and Shielding (KS3)',
+                  'powerKS3',
+                  Icons.cable, [
+                'Unshielded Cable - no routing precaution to avoid loops (loop surface 50 m2)',
+                'Unshielded Cable - routing precaution to avoid large loops (loop surface 10m2)',
+                'Unshielded Cable - routing precaution to avoid loops (loop surface 0.5 m2)',
+                'Shielded cables and cables running in metal conduits (connected to same bonding bar)'
+              ]),
+            ],
+          ),
+          const SizedBox(height: 10),
+          _buildModernSection(
+            'Telecommunication Line Parameters',
+            Icons.wifi,
+            const Color(0xFF4CAF50), // Green
+            [
+              _buildNumberField(
+                  'Length of Line (m)', 'lengthTlcLine', Icons.timeline),
+              const SizedBox(height: 10),
+              _buildDropdownField('Type of Installation', 'installationTlcLine',
+                  Icons.power, installationFactorCI.keys.toList()),
+              const SizedBox(height: 10),
+              _buildDropdownField('Line Type', 'lineTypeTlcLine', Icons.cable,
+                  lineTypeFactorCT.keys.toList()),
+              const SizedBox(height: 10),
+              _buildDropdownField(
+                  'Environmental Factor',
+                  'environmentalFactorKey',
+                  Icons.nature,
+                  environmentalFactorCE.keys.toList()),
+              const SizedBox(height: 10),
+              _buildDropdownField(
+                  'Shielding, Earthing & Insulation (CLD)',
+                  'tlcShielding',
+                  Icons.shield_outlined,
+                  lineShieldingCLD.keys.toList()),
+              const SizedBox(height: 10),
+              _buildDropdownField(
+                  'Shielding, Earthing & Insulation (CLI)',
+                  'tlcCLI',
+                  Icons.shield_outlined,
+                  lineShieldingCLD.keys.toList()),
+              const SizedBox(height: 10),
+              _buildDropdownField('Withstand voltage of internal system (UW)',
+                  'tlcUW', Icons.bolt, ['1.5', '1', '2.5', '4', '6']),
+              const SizedBox(height: 10),
+              _buildDropdownField(
+                  'Line Shielding (PLD)', 'tlcPLD', Icons.shield, [
+                'Overhead',
+                'Buried, Unshielded/shielded(not bonded)',
+                'Overhead/Buried, Unshielded/shielded(not bonded)',
+                'Shielded overhead or buried line (5W/km<RS<20W/km)',
+                'Shielded overhead or buried line (1W/km<RS<5W/km)',
+                'Shielded overhead or buried line (RS<1W/km)'
+              ]),
+              const SizedBox(height: 10),
+              _buildDropdownField('Shielding Near Line (PLI)', 'tlcPLI',
+                  Icons.shield, ['1.5', '1', '2.5', '4', '6']),
+              const SizedBox(height: 10),
+              _buildNumberField(
+                  'Impulse withstand voltage (resistibility) (KS4)',
+                  'tlcKS4',
+                  Icons.electrical_services),
+              const SizedBox(height: 10),
+              _buildDropdownField(
+                  'Internal wiring: Routing and Shielding (KS3)',
+                  'tlcKS3',
+                  Icons.cable, [
+                'Unshielded Cable - no routing precaution to avoid loops (loop surface 50 m2)',
+                'Unshielded Cable - routing precaution to avoid large loops (loop surface 10m2)',
+                'Unshielded Cable - routing precaution to avoid loops (loop surface 0.5 m2)',
+                'Shielded cables and cables running in metal conduits (connected to same bonding bar)'
+              ]),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 
-              _buildModernSection(
-                'Power Line Parameters',
-                Icons.electrical_services,
-                Colors.purple,
-                [
-                  _buildNumberField(
-                      'Length of Line (m)', 'lengthPowerLine', Icons.timeline),
-                  const SizedBox(height: 16),
-                  _buildDropdownField(
-                      'Type of Installation',
-                      'installationPowerLine',
-                      Icons.power,
-                      installationFactorCI.keys.toList()),
-                  const SizedBox(height: 16),
-                  _buildDropdownField('Line Type', 'lineTypePowerLine',
-                      Icons.cable, lineTypeFactorCT.keys.toList()),
-                  const SizedBox(height: 16),
-                  _buildDropdownField(
-                      'Environmental Factor',
-                      'environmentalFactorKey',
-                      Icons.nature,
-                      environmentalFactorCE.keys.toList()),
-                  const SizedBox(height: 16),
-                  _buildDropdownField(
-                      'Shielding, Earthing & Insulation (CLD)',
-                      'powerShielding',
-                      Icons.shield_outlined,
-                      lineShieldingCLD.keys.toList()),
-                  const SizedBox(height: 16),
-                  _buildDropdownField(
-                      'Shielding, Earthing & Insulation (CLI)',
-                      'powerCLI',
-                      Icons.shield_outlined,
-                      lineShieldingCLD.keys.toList()),
-                  const SizedBox(height: 16),
-                  _buildDropdownField(
-                      'Withstand voltage of internal system (UW)',
-                      'powerUW',
-                      Icons.bolt,
-                      ['1.5', '1', '2.5', '4', '6']),
-                  const SizedBox(height: 16),
-                  _buildDropdownField(
-                      'Line Shielding (PLD)', 'powerPLD', Icons.shield, [
-                    'Overhead',
-                    'Buried, Unshielded/shielded(not bonded)',
-                    'Overhead/Buried, Unshielded/shielded(not bonded)',
-                    'Shielded overhead or buried line (5W/km<RS<20W/km)',
-                    'Shielded overhead or buried line (1W/km<RS<5W/km)',
-                    'Shielded overhead or buried line (RS<1W/km)'
-                  ]),
-                  const SizedBox(height: 16),
-                  _buildDropdownField('Shielding Near Line (PLI)', 'powerPLI',
-                      Icons.shield, ['1.5', '1', '2.5', '4', '6']),
-                  const SizedBox(height: 16),
-                  _buildNumberField(
-                      'Impulse withstand voltage (resistibility) (KS4)',
-                      'powerKS4',
-                      Icons.electrical_services),
-                  const SizedBox(height: 16),
-                  _buildDropdownField(
-                      'Internal wiring: Routing and Shielding (KS3)',
-                      'powerKS3',
-                      Icons.cable, [
-                    'Unshielded Cable - no routing precaution to avoid loops (loop surface 50 m2)',
-                    'Unshielded Cable - routing precaution to avoid large loops (loop surface 10m2)',
-                    'Unshielded Cable - routing precaution to avoid loops (loop surface 0.5 m2)',
-                    'Shielded cables and cables running in metal conduits (connected to same bonding bar)'
-                  ]),
-                ],
-              ),
-
-              const SizedBox(height: 16),
-
-              _buildModernSection(
-                'Telecommunication Line Parameters',
-                Icons.wifi,
-                Colors.teal,
-                [
-                  _buildNumberField(
-                      'Length of Line (m)', 'lengthTlcLine', Icons.timeline),
-                  const SizedBox(height: 16),
-                  _buildDropdownField(
-                      'Type of Installation',
-                      'installationTlcLine',
-                      Icons.power,
-                      installationFactorCI.keys.toList()),
-                  const SizedBox(height: 16),
-                  _buildDropdownField('Line Type', 'lineTypeTlcLine',
-                      Icons.cable, lineTypeFactorCT.keys.toList()),
-                  const SizedBox(height: 16),
-                  _buildDropdownField(
-                      'Environmental Factor',
-                      'environmentalFactorKey',
-                      Icons.nature,
-                      environmentalFactorCE.keys.toList()),
-                  const SizedBox(height: 16),
-                  _buildDropdownField(
-                      'Shielding, Earthing & Insulation (CLD)',
-                      'tlcShielding',
-                      Icons.shield_outlined,
-                      lineShieldingCLD.keys.toList()),
-                  const SizedBox(height: 16),
-                  _buildDropdownField(
-                      'Shielding, Earthing & Insulation (CLI)',
-                      'tlcCLI',
-                      Icons.shield_outlined,
-                      lineShieldingCLD.keys.toList()),
-                  const SizedBox(height: 16),
-                  _buildDropdownField(
-                      'Withstand voltage of internal system (UW)',
-                      'tlcUW',
-                      Icons.bolt,
-                      ['1.5', '1', '2.5', '4', '6']),
-                  const SizedBox(height: 16),
-                  _buildDropdownField(
-                      'Line Shielding (PLD)', 'tlcPLD', Icons.shield, [
-                    'Overhead',
-                    'Buried, Unshielded/shielded(not bonded)',
-                    'Overhead/Buried, Unshielded/shielded(not bonded)',
-                    'Shielded overhead or buried line (5W/km<RS<20W/km)',
-                    'Shielded overhead or buried line (1W/km<RS<5W/km)',
-                    'Shielded overhead or buried line (RS<1W/km)'
-                  ]),
-                  const SizedBox(height: 16),
-                  _buildDropdownField('Shielding Near Line (PLI)', 'tlcPLI',
-                      Icons.shield, ['1.5', '1', '2.5', '4', '6']),
-                  const SizedBox(height: 16),
-                  _buildNumberField(
-                      'Impulse withstand voltage (resistibility) (KS4)',
-                      'tlcKS4',
-                      Icons.electrical_services),
-                  const SizedBox(height: 16),
-                  _buildDropdownField(
-                      'Internal wiring: Routing and Shielding (KS3)',
-                      'tlcKS3',
-                      Icons.cable, [
-                    'Unshielded Cable - no routing precaution to avoid loops (loop surface 50 m2)',
-                    'Unshielded Cable - routing precaution to avoid large loops (loop surface 10m2)',
-                    'Unshielded Cable - routing precaution to avoid loops (loop surface 0.5 m2)',
-                    'Shielded cables and cables running in metal conduits (connected to same bonding bar)'
-                  ]),
-                ],
-              ),
-
-              const SizedBox(height: 16),
-
-              // Economic Valuation Section 1: Total cost of Structure
-              _buildModernSection(
-                'Economic Valuation - Total Cost of Structure',
+  // Step 3: Economic & Cultural
+  Widget _buildStep3Economic() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Economic Valuation Section 1: Total cost of Structure
+          _buildModernSection(
+            'Economic Valuation - Total Cost of Structure',
+            Icons.business,
+            const Color(0xFF2196F3), // Blue
+            [
+              _buildDropdownField(
+                'Total cost of Structure (Building Type)',
+                'totalCostOfStructure',
                 Icons.business,
-                Colors.purple,
                 [
-                  _buildDropdownField(
-                    'Total cost of Structure (Building Type)',
-                    'totalCostOfStructure',
-                    Icons.business,
-                    [
-                      'Small Scale Industry',
-                      'Medium Scale Industry',
-                      'Large Scale Industry',
-                      'Commercial Building',
-                      'Residential Building',
-                      'Educational Institution',
-                      'Healthcare Facility',
-                      'Government Building',
-                      'Religious Building',
-                      'Other'
-                    ],
-                  ),
+                  'Small Scale Industry',
+                  'Medium Scale Industry',
+                  'Large Scale Industry',
+                  'Commercial Building',
+                  'Residential Building',
+                  'Educational Institution',
+                  'Healthcare Facility',
+                  'Government Building',
+                  'Religious Building',
+                  'Other'
                 ],
-              ),
-
-              const SizedBox(height: 16),
-
-              // Economic Valuation Section 2: Is There any Economic Value
-              _buildModernSection(
-                'Economic Valuation - Economic Value',
-                Icons.attach_money,
-                Colors.green,
-                [
-                  _buildDropdownField(
-                    'Is There any Economic Value',
-                    'isAnyEconomicValue',
-                    Icons.attach_money,
-                    ['Yes', 'No'],
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 16),
-
-              // Economic Valuation Section 3: Animals and ca, cb, cc, cs
-              _buildModernSection(
-                'Economic Valuation - Animals and Services',
-                Icons.pets,
-                Colors.orange,
-                [
-                  _buildDropdownField(
-                    'Animal with economical value (Farm)',
-                    'isAnyValueofAnimals',
-                    Icons.pets,
-                    ['Yes', 'No'],
-                  ),
-                  const SizedBox(height: 16),
-                  _buildReadOnlyField(
-                    'ca',
-                    'ca',
-                    Icons.category,
-                    'Auto-calculated based on Animal value selection',
-                  ),
-                  const SizedBox(height: 16),
-                  _buildReadOnlyField(
-                    'cb',
-                    'cb',
-                    Icons.category,
-                    'Auto-calculated based on Animal value selection',
-                  ),
-                  const SizedBox(height: 16),
-                  _buildReadOnlyField(
-                    'cc',
-                    'cc',
-                    Icons.category,
-                    'Auto-calculated based on Animal value selection',
-                  ),
-                  const SizedBox(height: 16),
-                  _buildReadOnlyField(
-                    'cs',
-                    'cs',
-                    Icons.category,
-                    'Auto-calculated based on Animal value selection',
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 16),
-
-              // Cultural Heritage Value Section
-              _buildModernSection(
-                'Cultural Heritage Value',
-                Icons.museum,
-                Colors.indigo,
-                [
-                  _buildDropdownField(
-                    'Value of Cultural Heritage Z0 (in Percent)',
-                    'cZ0',
-                    Icons.percent,
-                    [
-                      '10',
-                      '0',
-                      '20',
-                      '30',
-                      '40',
-                      '50',
-                      '60',
-                      '70',
-                      '80',
-                      '90',
-                      '100'
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  _buildReadOnlyField(
-                    'Value of Cultural Heritage Z1 (in Percent)',
-                    'cZ1',
-                    Icons.percent,
-                    'Auto-calculated based on Z0 selection',
-                  ),
-                  const SizedBox(height: 16),
-                  _buildNumberField(
-                    'Total Value of Building',
-                    'ct',
-                    Icons.business,
-                  ),
-                  const SizedBox(height: 16),
-                  _buildDropdownField(
-                    'Life support via device ? (Hospital)',
-                    'lifeSupportDevice',
-                    Icons.medical_services,
-                    ['Yes', 'No'],
-                  ),
-                  const SizedBox(height: 16),
-                  _buildDropdownField(
-                    'Animal with economical value (Farm)',
-                    'isAnyValueofAnimals',
-                    Icons.pets,
-                    ['Yes', 'No'],
-                  ),
-                  const SizedBox(height: 16),
-                  _buildNumberField(
-                    'For Hospital',
-                    'X',
-                    Icons.local_hospital,
-                  ),
-                  const SizedBox(height: 16),
-                  _buildDropdownField(
-                    'Is Power Line Parameters Present?',
-                    'powerLinePresent',
-                    Icons.power,
-                    ['Yes', 'No'],
-                  ),
-                  const SizedBox(height: 16),
-                  _buildDropdownField(
-                    'Is Telecommunication Parameters Present?',
-                    'telecomPresent',
-                    Icons.phone,
-                    ['Yes', 'No'],
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 16),
-
-              // Zone Definitions Section
-              _buildModernSection(
-                'Zone Definitions',
-                Icons.location_on,
-                Colors.teal,
-                [
-                  // Exposure Time Input
-                  DropdownButtonFormField<double>(
-                    value: _formData['exposureTimeTZ']?.toDouble() ?? 8760.0,
-                    decoration: InputDecoration(
-                      labelText: 'Exposure Time (TZ) - Hours per Year',
-                      prefixIcon: Icon(Icons.access_time),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      filled: true,
-                      fillColor: Colors.grey[50],
-                      helperText: 'Select based on building occupancy',
-                    ),
-                    items: const [
-                      DropdownMenuItem(
-                        value: 8760.0,
-                        child: Text(
-                            '8760 hours (Full Year - Residential, Hotels, 24/7 Facilities)'),
-                      ),
-                      DropdownMenuItem(
-                        value: 3650.0,
-                        child: Text(
-                            '3650 hours (Work Hours - Offices, Schools, Commercial)'),
-                      ),
-                      DropdownMenuItem(
-                        value: 2000.0,
-                        child: Text(
-                            '2000 hours (Limited Hours - Seasonal, Part-time)'),
-                      ),
-                    ],
-                    onChanged: (value) {
-                      setState(() {
-                        _formData['exposureTimeTZ'] = value ?? 8760.0;
-                        _calculateRiskParameters();
-                      });
-                    },
-                    onSaved: (value) {
-                      _formData['exposureTimeTZ'] = value ?? 8760.0;
-                    },
-                  ),
-                  const SizedBox(height: 16),
-
-                  TextFormField(
-                    initialValue: _formData['totalZones']?.toString() ?? '2',
-                    decoration: InputDecoration(
-                      labelText: 'Total No. of Zones',
-                      prefixIcon: Icon(Icons.numbers),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      filled: true,
-                      fillColor: Colors.grey[50],
-                    ),
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
-                    ],
-                    validator: (value) {
-                      if (value?.isEmpty ?? true) return 'Required';
-                      final num = double.tryParse(value!);
-                      if (num == null) return 'Invalid number';
-                      if (num < 1) return 'Minimum 1';
-                      if (num > 10) return 'Maximum 10';
-                      return null;
-                    },
-                    onChanged: (value) {
-                      final totalZones = double.tryParse(value) ?? 2.0;
-                      _formData['totalZones'] = totalZones;
-
-                      // Initialize new zone fields if needed
-                      for (int i = 0; i < totalZones.toInt(); i++) {
-                        String zoneKey = 'personsZone$i';
-                        if (!_formData.containsKey(zoneKey)) {
-                          _formData[zoneKey] = 0.0;
-                        }
-                      }
-
-                      // Recalculate total persons
-                      _calculateTotalPersons();
-                    },
-                    onSaved: (value) {
-                      _formData['totalZones'] =
-                          double.tryParse(value ?? '2') ?? 2.0;
-                      _calculateTotalPersons();
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  // Dynamic person fields based on total zones
-                  // Only show zones that are actually defined (totalZones > 0)
-                  if ((_formData['totalZones']?.toInt() ?? 2) > 0)
-                    ...List.generate(
-                      (_formData['totalZones']?.toInt() ?? 2)
-                          .clamp(0, 10), // Limit to 10 zones max
-                      (index) => Column(
-                        children: [
-                          TextFormField(
-                            initialValue:
-                                _formData['personsZone$index']?.toString() ??
-                                    '0',
-                            decoration: InputDecoration(
-                              labelText: 'No. of Person in Zone $index',
-                              prefixIcon: Icon(Icons.person),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              filled: true,
-                              fillColor: Colors.grey[50],
-                            ),
-                            keyboardType: const TextInputType.numberWithOptions(
-                                decimal: true),
-                            inputFormatters: [
-                              FilteringTextInputFormatter.allow(
-                                  RegExp(r'^\d*\.?\d*')),
-                            ],
-                            validator: (value) {
-                              if (value?.isEmpty ?? true) return 'Required';
-                              final num = double.tryParse(value!);
-                              if (num == null) return 'Invalid number';
-                              if (num < 0) return 'Minimum 0';
-                              return null;
-                            },
-                            onChanged: (value) {
-                              _formData['personsZone$index'] =
-                                  double.tryParse(value) ?? 0.0;
-                              _calculateTotalPersons();
-                            },
-                            onSaved: (value) {
-                              _formData['personsZone$index'] =
-                                  double.tryParse(value ?? '0') ?? 0.0;
-                              _calculateTotalPersons();
-                            },
-                          ),
-                          const SizedBox(height: 16),
-                        ],
-                      ),
-                    ),
-                  // Total persons (auto-calculated, read-only)
-                  _buildReadOnlyField(
-                    'Total No. of Persons (nt)',
-                    'totalPersons',
-                    Icons.people,
-                    'Auto-calculated from all zones',
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 16),
-
-              // Zone Parameters Sections - Dynamic based on total zones
-              // Only show zones that are actually defined (totalZones > 0)
-              if ((_formData['totalZones']?.toInt() ?? 2) > 0)
-                ...List.generate(
-                  (_formData['totalZones']?.toInt() ?? 2).clamp(0, 10),
-                  (zoneIndex) => Column(
-                    children: [
-                      _buildModernSection(
-                        'Zone $zoneIndex Parameters',
-                        Icons.location_city,
-                        _getZoneColor(zoneIndex),
-                        _buildZoneParameters(zoneIndex),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                  ),
-                ),
-
-              const SizedBox(height: 16),
-
-              // Cost-Benefit Analysis Input Section
-              _buildModernSection(
-                'Cost-Benefit Analysis Parameters',
-                Icons.account_balance_wallet,
-                Colors.amber[700]!,
-                [
-                  const Text(
-                    'Enter the costs for economic analysis (in millions USD/NPR):',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-                  ),
-                  const SizedBox(height: 16),
-                  _buildNumberField(
-                    'Total Cost of Building (millions)',
-                    'buildingCostMillions',
-                    Icons.home_work,
-                    min: 0.1,
-                    max: 10000.0,
-                  ),
-                  const SizedBox(height: 16),
-                  _buildNumberField(
-                    'Cost of Protection Measures (millions)',
-                    'protectionCostMillions',
-                    Icons.security,
-                    min: 0.1,
-                    max: 1000.0,
-                  ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'Financial Rates (as decimals, e.g., 0.12 for 12%):',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-                  ),
-                  const SizedBox(height: 16),
-                  _buildNumberField(
-                    'Interest Rate (i)',
-                    'interestRate',
-                    Icons.percent,
-                    min: 0.0,
-                    max: 1.0,
-                  ),
-                  const SizedBox(height: 16),
-                  _buildNumberField(
-                    'Amortization Rate (a)',
-                    'amortizationRate',
-                    Icons.trending_down,
-                    min: 0.0,
-                    max: 1.0,
-                  ),
-                  const SizedBox(height: 16),
-                  _buildNumberField(
-                    'Maintenance Rate (m)',
-                    'maintenanceRate',
-                    Icons.build,
-                    min: 0.0,
-                    max: 1.0,
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 16),
-
-              // Calculated Risk Parameters Section
-              _buildModernSection(
-                'Calculated Risk Parameters',
-                Icons.analytics,
-                Colors.deepPurple,
-                [
-                  _buildRiskReadOnlyField(
-                    'Loss of Human Life (R1)',
-                    'R1',
-                    Icons.warning,
-                    'Auto-calculated risk value',
-                    isScientific: true,
-                  ),
-                  const SizedBox(height: 16),
-                  _buildRiskReadOnlyField(
-                    'Loss of Public Service (R2)',
-                    'R2',
-                    Icons.public,
-                    'Will be calculated after clicking "Calculate Risk Assessment" button',
-                    isScientific: false,
-                  ),
-                  const SizedBox(height: 16),
-                  _buildRiskReadOnlyField(
-                    'Loss of Cultural Heritage (R3)',
-                    'R3',
-                    Icons.museum,
-                    'Will be calculated after clicking "Calculate Risk Assessment" button',
-                    isScientific: false,
-                  ),
-                  const SizedBox(height: 16),
-                  _buildRiskReadOnlyField(
-                    'Economic Loss (R4)',
-                    'R4',
-                    Icons.attach_money,
-                    'Will be calculated after clicking "Calculate Risk Assessment" button',
-                    isScientific: false,
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 16),
-
-              // Required Level Of Protection Section
-              _buildModernSection(
-                'Required Level Of Protection',
-                Icons.security,
-                Colors.blue,
-                [
-                  _buildRiskReadOnlyField(
-                    'Protection Measure (Physical Damage) (PB)',
-                    'PB',
-                    Icons.shield,
-                    'Auto-calculated based on risk level',
-                    isScientific: false,
-                  ),
-                  const SizedBox(height: 16),
-                  _buildRiskReadOnlyField(
-                    'Protection Measure (Lightning Equipotential Bonding) (PEB)',
-                    'PEB',
-                    Icons.electrical_services,
-                    'Auto-calculated equipotential bonding level',
-                    isScientific: false,
-                  ),
-                  const SizedBox(height: 16),
-                  _buildRiskReadOnlyField(
-                    'Coordinated Surge Protection (Power) (PSPD(P))',
-                    'PSPD_P',
-                    Icons.power,
-                    'Auto-calculated power surge protection',
-                    isScientific: false,
-                  ),
-                  const SizedBox(height: 16),
-                  _buildRiskReadOnlyField(
-                    'Coordinated Surge Protection (Telecom) (PSPD(T))',
-                    'PSPD_T',
-                    Icons.phone,
-                    'Auto-calculated telecom surge protection',
-                    isScientific: false,
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 16),
-
-              // Calculated Risk after Protection Level Consideration Section
-              _buildModernSection(
-                'Calculated Risk after Protection Level Consideration',
-                Icons.trending_down,
-                Colors.orange,
-                [
-                  _buildRiskReadOnlyField(
-                    'Loss of Human Life (R1)',
-                    'R1_post',
-                    Icons.warning,
-                    'Risk after protection measures applied',
-                    isScientific: true,
-                  ),
-                  const SizedBox(height: 16),
-                  _buildRiskReadOnlyField(
-                    'Loss of Public Service (R2)',
-                    'R2_post',
-                    Icons.public,
-                    'Will be calculated after clicking "Calculate Risk Assessment" button',
-                    isScientific: false,
-                  ),
-                  const SizedBox(height: 16),
-                  _buildRiskReadOnlyField(
-                    'Loss of Cultural Heritage (R3)',
-                    'R3_post',
-                    Icons.museum,
-                    'Will be calculated after clicking "Calculate Risk Assessment" button',
-                    isScientific: false,
-                  ),
-                  const SizedBox(height: 16),
-                  _buildRiskReadOnlyField(
-                    'Economic Loss (R4)',
-                    'R4_post',
-                    Icons.attach_money,
-                    'Will be calculated after clicking "Calculate Risk Assessment" button',
-                    isScientific: false,
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 16),
-
-              // Annual Savings Section
-              _buildModernSection(
-                'Annual Savings [SM = CL - (CPM + CRL)]',
-                Icons.savings,
-                Colors.green,
-                [
-                  _buildRiskReadOnlyField(
-                    'Investment on Protective measures is',
-                    'investment',
-                    Icons.account_balance_wallet,
-                    'Auto-calculated investment required',
-                    isScientific: false,
-                  ),
-                  const SizedBox(height: 16),
-                  _buildRiskReadOnlyField(
-                    'Annual Savings',
-                    'annual_savings',
-                    Icons.trending_up,
-                    'SM = CL - (CPM + CRL)',
-                    isScientific: false,
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 32),
-
-              // Calculate button
-              Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      Theme.of(context).colorScheme.primary,
-                      Theme.of(context).colorScheme.secondary
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .primary
-                          .withOpacity(0.3),
-                      blurRadius: 8,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: ElevatedButton(
-                  onPressed: widget.isCalculating ? null : _calculateRisk,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.transparent,
-                    shadowColor: Colors.transparent,
-                    padding: const EdgeInsets.symmetric(vertical: 20),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                  child: widget.isCalculating
-                      ? const Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                valueColor:
-                                    AlwaysStoppedAnimation<Color>(Colors.white),
-                              ),
-                            ),
-                            SizedBox(width: 12),
-                            Text(
-                              'Calculating Risk...',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        )
-                      : const Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.calculate,
-                              color: Colors.white,
-                              size: 24,
-                            ),
-                            SizedBox(width: 12),
-                            Text(
-                              'Calculate Lightning Risk',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                ),
               ),
             ],
           ),
+
+          const SizedBox(height: 10),
+
+          // Economic Valuation Section 2: Is There any Economic Value
+          _buildModernSection(
+            'Economic Valuation - Economic Value',
+            Icons.attach_money,
+            const Color(0xFF4CAF50), // Green
+            [
+              _buildDropdownField(
+                'Is There any Economic Value',
+                'isAnyEconomicValue',
+                Icons.attach_money,
+                ['Yes', 'No'],
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 10),
+
+          // Economic Valuation Section 3: Animals and ca, cb, cc, cs
+          _buildModernSection(
+            'Economic Valuation - Animals and Services',
+            Icons.pets,
+            const Color(0xFFFF9800), // Orange
+            [
+              _buildDropdownField(
+                'Animal with economical value (Farm)',
+                'isAnyValueofAnimals',
+                Icons.pets,
+                ['Yes', 'No'],
+              ),
+              const SizedBox(height: 10),
+              _buildReadOnlyField(
+                'ca',
+                'ca',
+                Icons.category,
+                'Auto-calculated based on Animal value selection',
+              ),
+              const SizedBox(height: 10),
+              _buildReadOnlyField(
+                'cb',
+                'cb',
+                Icons.category,
+                'Auto-calculated based on Animal value selection',
+              ),
+              const SizedBox(height: 10),
+              _buildReadOnlyField(
+                'cc',
+                'cc',
+                Icons.category,
+                'Auto-calculated based on Animal value selection',
+              ),
+              const SizedBox(height: 10),
+              _buildReadOnlyField(
+                'cs',
+                'cs',
+                Icons.category,
+                'Auto-calculated based on Animal value selection',
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 10),
+
+          // Cultural Heritage Value Section
+          _buildModernSection(
+            'Cultural Heritage Value',
+            Icons.museum,
+            const Color(0xFF2196F3), // Blue
+            [
+              _buildDropdownField(
+                'Value of Cultural Heritage Z0 (in Percent)',
+                'cZ0',
+                Icons.percent,
+                [
+                  '10',
+                  '0',
+                  '20',
+                  '30',
+                  '40',
+                  '50',
+                  '60',
+                  '70',
+                  '80',
+                  '90',
+                  '100'
+                ],
+              ),
+              const SizedBox(height: 10),
+              _buildReadOnlyField(
+                'Value of Cultural Heritage Z1 (in Percent)',
+                'cZ1',
+                Icons.percent,
+                'Auto-calculated based on Z0 selection',
+              ),
+              const SizedBox(height: 10),
+              _buildNumberField(
+                'Total Value of Building',
+                'ct',
+                Icons.business,
+              ),
+              const SizedBox(height: 10),
+              _buildDropdownField(
+                'Life support via device ? (Hospital)',
+                'lifeSupportDevice',
+                Icons.medical_services,
+                ['Yes', 'No'],
+              ),
+              const SizedBox(height: 10),
+              _buildDropdownField(
+                'Animal with economical value (Farm)',
+                'isAnyValueofAnimals',
+                Icons.pets,
+                ['Yes', 'No'],
+              ),
+              const SizedBox(height: 10),
+              _buildNumberField(
+                'For Hospital',
+                'X',
+                Icons.local_hospital,
+              ),
+              const SizedBox(height: 10),
+              _buildDropdownField(
+                'Is Power Line Parameters Present?',
+                'powerLinePresent',
+                Icons.power,
+                ['Yes', 'No'],
+              ),
+              const SizedBox(height: 10),
+              _buildDropdownField(
+                'Is Telecommunication Parameters Present?',
+                'telecomPresent',
+                Icons.phone,
+                ['Yes', 'No'],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Step 4: Zones
+  Widget _buildStep4Zones() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Zone Definitions Section
+          _buildModernSection(
+            'Zone Definitions',
+            Icons.location_on,
+            const Color(0xFF4CAF50), // Green
+            [
+              // Exposure Time Input
+              DropdownButtonFormField<double>(
+                value: _formData['exposureTimeTZ']?.toDouble() ?? 8760.0,
+                decoration: InputDecoration(
+                  labelText: 'Exposure Time (TZ) - Hours per Year',
+                  prefixIcon: Icon(Icons.access_time),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  filled: true,
+                  fillColor: Colors.grey[50],
+                  helperText: 'Select based on building occupancy',
+                ),
+                items: const [
+                  DropdownMenuItem(
+                    value: 8760.0,
+                    child: Text(
+                        '8760 hours (Full Year - Residential, Hotels, 24/7 Facilities)'),
+                  ),
+                  DropdownMenuItem(
+                    value: 3650.0,
+                    child: Text(
+                        '3650 hours (Work Hours - Offices, Schools, Commercial)'),
+                  ),
+                  DropdownMenuItem(
+                    value: 2000.0,
+                    child: Text(
+                        '2000 hours (Limited Hours - Seasonal, Part-time)'),
+                  ),
+                ],
+                onChanged: (value) {
+                  setState(() {
+                    _formData['exposureTimeTZ'] = value ?? 8760.0;
+                    _calculateRiskParameters();
+                  });
+                },
+                onSaved: (value) {
+                  _formData['exposureTimeTZ'] = value ?? 8760.0;
+                },
+              ),
+              const SizedBox(height: 10),
+
+              TextFormField(
+                initialValue: _formData['totalZones']?.toString() ?? '2',
+                decoration: InputDecoration(
+                  labelText: 'Total No. of Zones',
+                  prefixIcon: Icon(Icons.numbers),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  filled: true,
+                  fillColor: Colors.grey[50],
+                ),
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
+                ],
+                validator: (value) {
+                  if (value?.isEmpty ?? true) return 'Required';
+                  final num = double.tryParse(value!);
+                  if (num == null) return 'Invalid number';
+                  if (num < 1) return 'Minimum 1';
+                  if (num > 10) return 'Maximum 10';
+                  return null;
+                },
+                onChanged: (value) {
+                  final totalZones = double.tryParse(value) ?? 2.0;
+                  _formData['totalZones'] = totalZones;
+
+                  // Initialize new zone fields if needed
+                  for (int i = 0; i < totalZones.toInt(); i++) {
+                    String zoneKey = 'personsZone$i';
+                    if (!_formData.containsKey(zoneKey)) {
+                      _formData[zoneKey] = 0.0;
+                    }
+                  }
+
+                  // Recalculate total persons
+                  _calculateTotalPersons();
+                },
+                onSaved: (value) {
+                  _formData['totalZones'] =
+                      double.tryParse(value ?? '2') ?? 2.0;
+                  _calculateTotalPersons();
+                },
+              ),
+              const SizedBox(height: 10),
+              // Dynamic person fields based on total zones
+              // Only show zones that are actually defined (totalZones > 0)
+              if ((_formData['totalZones']?.toInt() ?? 2) > 0)
+                ...List.generate(
+                  (_formData['totalZones']?.toInt() ?? 2)
+                      .clamp(0, 10), // Limit to 10 zones max
+                  (index) => Column(
+                    children: [
+                      TextFormField(
+                        initialValue:
+                            _formData['personsZone$index']?.toString() ?? '0',
+                        decoration: InputDecoration(
+                          labelText: 'No. of Person in Zone $index',
+                          prefixIcon: Icon(Icons.person),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          filled: true,
+                          fillColor: Colors.grey[50],
+                        ),
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        inputFormatters: [
+                          FilteringTextInputFormatter.allow(
+                              RegExp(r'^\d*\.?\d*')),
+                        ],
+                        validator: (value) {
+                          if (value?.isEmpty ?? true) return 'Required';
+                          final num = double.tryParse(value!);
+                          if (num == null) return 'Invalid number';
+                          if (num < 0) return 'Minimum 0';
+                          return null;
+                        },
+                        onChanged: (value) {
+                          _formData['personsZone$index'] =
+                              double.tryParse(value) ?? 0.0;
+                          _calculateTotalPersons();
+                        },
+                        onSaved: (value) {
+                          _formData['personsZone$index'] =
+                              double.tryParse(value ?? '0') ?? 0.0;
+                          _calculateTotalPersons();
+                        },
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                  ),
+                ),
+              // Total persons (auto-calculated, read-only)
+              _buildReadOnlyField(
+                'Total No. of Persons (nt)',
+                'totalPersons',
+                Icons.people,
+                'Auto-calculated from all zones',
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 10),
+
+          // Zone Parameters Sections - Dynamic based on total zones
+          // Only show zones that are actually defined (totalZones > 0)
+          if ((_formData['totalZones']?.toInt() ?? 2) > 0)
+            ...List.generate(
+              (_formData['totalZones']?.toInt() ?? 2).clamp(0, 10),
+              (zoneIndex) => Column(
+                children: [
+                  _buildModernSection(
+                    'Zone $zoneIndex Parameters',
+                    Icons.location_city,
+                    _getZoneColor(zoneIndex),
+                    _buildZoneParameters(zoneIndex),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  // Step 5: Cost-Benefit
+  Widget _buildStep5CostBenefit() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Cost-Benefit Analysis Input Section
+          _buildModernSection(
+            'Cost-Benefit Analysis Parameters',
+            Icons.account_balance_wallet,
+            const Color(0xFFFF9800), // Orange
+            [
+              const Text(
+                'Enter the costs for economic analysis (in millions USD/NPR):',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+              ),
+              const SizedBox(height: 10),
+              _buildNumberField(
+                'Total Cost of Building (millions)',
+                'buildingCostMillions',
+                Icons.home_work,
+                min: 0.1,
+                max: 10000.0,
+              ),
+              const SizedBox(height: 10),
+              _buildNumberField(
+                'Cost of Protection Measures (millions)',
+                'protectionCostMillions',
+                Icons.security,
+                min: 0.1,
+                max: 1000.0,
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'Financial Rates (as decimals, e.g., 0.12 for 12%):',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+              ),
+              const SizedBox(height: 10),
+              _buildNumberField(
+                'Interest Rate (i)',
+                'interestRate',
+                Icons.percent,
+                min: 0.0,
+                max: 1.0,
+              ),
+              const SizedBox(height: 10),
+              _buildNumberField(
+                'Amortization Rate (a)',
+                'amortizationRate',
+                Icons.trending_down,
+                min: 0.0,
+                max: 1.0,
+              ),
+              const SizedBox(height: 10),
+              _buildNumberField(
+                'Maintenance Rate (m)',
+                'maintenanceRate',
+                Icons.build,
+                min: 0.0,
+                max: 1.0,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Step 6: Review
+  Widget _buildStep6Review() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Card(
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+              side: BorderSide(
+                  color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+                  width: 1),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context)
+                          .colorScheme
+                          .secondary
+                          .withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(Icons.check_circle,
+                        color: Theme.of(context).colorScheme.secondary,
+                        size: 24),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Review Your Inputs',
+                          style:
+                              Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 15,
+                                  ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Review all inputs before calculating. Results will appear in the report.',
+                          style:
+                              TextStyle(fontSize: 12, color: Colors.grey[600]),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          // Step 1: Structure & Environment
+          _buildReviewSection(
+              'Structure Dimensions', Icons.business, const Color(0xFF2196F3), [
+            _buildReviewItem('Length (L)',
+                '${_formData['length']?.toStringAsFixed(2) ?? '0.00'} m'),
+            _buildReviewItem('Width (W)',
+                '${_formData['width']?.toStringAsFixed(2) ?? '0.00'} m'),
+            _buildReviewItem('Height (H)',
+                '${_formData['height']?.toStringAsFixed(2) ?? '0.00'} m'),
+            _buildReviewItem('Construction Material',
+                _formData['constructionMaterial']?.toString() ?? 'N/A'),
+            _buildReviewItem('Complex Structure',
+                _formData['isComplexStructure']?.toString() ?? 'No'),
+            _buildReviewItem('Collection Area (AD)',
+                '${_formData['collectionAreaAD']?.toStringAsFixed(2) ?? '0.00'} m²'),
+          ]),
+          const SizedBox(height: 10),
+          _buildReviewSection(
+              'Adjacent Structure', Icons.business, const Color(0xFF2196F3), [
+            _buildReviewItem('Length',
+                '${_formData['adjLength']?.toStringAsFixed(2) ?? '0.00'} m'),
+            _buildReviewItem('Width',
+                '${_formData['adjWidth']?.toStringAsFixed(2) ?? '0.00'} m'),
+            _buildReviewItem('Height',
+                '${_formData['adjHeight']?.toStringAsFixed(2) ?? '0.00'} m'),
+            _buildReviewItem('Location Factor',
+                _formData['adjLocationFactor']?.toString() ?? 'N/A'),
+            _buildReviewItem('Collection Area (ADJ)',
+                '${_formData['collectionAreaADJ']?.toStringAsFixed(2) ?? '0.00'} m²'),
+          ]),
+          const SizedBox(height: 10),
+          _buildReviewSection(
+              'Environmental Factors', Icons.cloud, const Color(0xFF4CAF50), [
+            _buildReviewItem('Lightning Flash Density (NG)',
+                '${_formData['lightningFlashDensity']?.toStringAsFixed(2) ?? '0.00'}'),
+            _buildReviewItem('Location Factor (CD)',
+                _formData['locationFactorKey']?.toString() ?? 'N/A'),
+            _buildReviewItem(
+                'LPS Status (PB)', _formData['lpsStatus']?.toString() ?? 'N/A'),
+            _buildReviewItem('Environmental Factor (CE)',
+                _formData['environmentalFactorKey']?.toString() ?? 'N/A'),
+            _buildReviewItem('Equipotential Bonding (PEB)',
+                _formData['equipotentialBonding']?.toString() ?? 'N/A'),
+            _buildReviewItem('Mesh Width 1 (wm1)',
+                '${_formData['meshWidth1']?.toStringAsFixed(2) ?? '0.00'} m'),
+            _buildReviewItem('Mesh Width 2 (wm2)',
+                '${_formData['meshWidth2']?.toStringAsFixed(2) ?? '0.00'} m'),
+            _buildReviewItem('Shielding Factor Ks1',
+                '${_formData['shieldingFactorKs1']?.toStringAsFixed(4) ?? '1.00'}'),
+            _buildReviewItem('Shielding Factor Ks2',
+                '${_formData['shieldingFactorKs2']?.toStringAsFixed(4) ?? '1.00'}'),
+            _buildReviewItem('Building Provides Services',
+                _formData['buildingProvidesServices']?.toString() ?? 'No'),
+            _buildReviewItem('Building Has Cultural Value',
+                _formData['buildingHasCulturalValue']?.toString() ?? 'No'),
+          ]),
+          const SizedBox(height: 10),
+          // Step 2: Power & Telecom Lines
+          _buildReviewSection('Power Line Parameters',
+              Icons.electrical_services, const Color(0xFF2196F3), [
+            _buildReviewItem('Length (LL)',
+                '${_formData['lengthPowerLine']?.toStringAsFixed(2) ?? '0.00'} m'),
+            _buildReviewItem('Installation Type (CI)',
+                _formData['installationPowerLine']?.toString() ?? 'N/A'),
+            _buildReviewItem('Line Type (CT)',
+                _formData['lineTypePowerLine']?.toString() ?? 'N/A'),
+            _buildReviewItem('Shielding CLD',
+                _formData['powerShielding']?.toString() ?? 'N/A'),
+            _buildReviewItem(
+                'Shielding CLI', _formData['powerCLI']?.toString() ?? 'N/A'),
+            _buildReviewItem('Withstand Voltage (UW)',
+                '${_formData['powerUW']?.toString() ?? 'N/A'} kV'),
+            _buildReviewItem('Line Shielding (PLD)',
+                _formData['powerPLD']?.toString() ?? 'N/A'),
+            _buildReviewItem('Line Impedance (PLI)',
+                '${_formData['powerPLI']?.toString() ?? 'N/A'}'),
+            _buildReviewItem('KS4',
+                '${_formData['powerKS4']?.toStringAsFixed(4) ?? '0.00'}'),
+            _buildReviewItem('KS3', _formData['powerKS3']?.toString() ?? 'N/A'),
+            _buildReviewItem('Collection Area AL(P)',
+                '${_formData['collectionAreaALP']?.toStringAsFixed(2) ?? '0.00'} m²'),
+            _buildReviewItem('Collection Area AI(P)',
+                '${_formData['collectionAreaAIP']?.toStringAsFixed(2) ?? '0.00'} m²'),
+          ]),
+          const SizedBox(height: 10),
+          _buildReviewSection(
+              'Telecom Line Parameters', Icons.wifi, const Color(0xFF4CAF50), [
+            _buildReviewItem('Length (LL)',
+                '${_formData['lengthTlcLine']?.toStringAsFixed(2) ?? '0.00'} m'),
+            _buildReviewItem('Installation Type (CI)',
+                _formData['installationTlcLine']?.toString() ?? 'N/A'),
+            _buildReviewItem('Line Type (CT)',
+                _formData['lineTypeTlcLine']?.toString() ?? 'N/A'),
+            _buildReviewItem('Shielding CLD',
+                _formData['tlcShielding']?.toString() ?? 'N/A'),
+            _buildReviewItem(
+                'Shielding CLI', _formData['tlcCLI']?.toString() ?? 'N/A'),
+            _buildReviewItem('Withstand Voltage (UW)',
+                '${_formData['tlcUW']?.toString() ?? 'N/A'} kV'),
+            _buildReviewItem('Line Shielding (PLD)',
+                _formData['tlcPLD']?.toString() ?? 'N/A'),
+            _buildReviewItem('Line Impedance (PLI)',
+                '${_formData['tlcPLI']?.toString() ?? 'N/A'}'),
+            _buildReviewItem(
+                'KS4', '${_formData['tlcKS4']?.toStringAsFixed(4) ?? '0.00'}'),
+            _buildReviewItem('KS3', _formData['tlcKS3']?.toString() ?? 'N/A'),
+            _buildReviewItem('Collection Area AL(T)',
+                '${_formData['collectionAreaALT']?.toStringAsFixed(2) ?? '0.00'} m²'),
+            _buildReviewItem('Collection Area AI(T)',
+                '${_formData['collectionAreaAIT']?.toStringAsFixed(2) ?? '0.00'} m²'),
+          ]),
+          const SizedBox(height: 10),
+          // Step 3: Economic & Cultural
+          _buildReviewSection('Economic Valuation', Icons.attach_money,
+              const Color(0xFF4CAF50), [
+            _buildReviewItem('Total Cost of Structure',
+                _formData['totalCostOfStructure']?.toString() ?? 'N/A'),
+            _buildReviewItem('Has Economic Value',
+                _formData['isAnyEconomicValue']?.toString() ?? 'No'),
+            _buildReviewItem(
+                'Animals Value (ca)', '${_formData['ca']?.toString() ?? '0'}%'),
+            _buildReviewItem('Building Value (cb)',
+                '${_formData['cb']?.toString() ?? '0'}%'),
+            _buildReviewItem(
+                'Content Value (cc)', '${_formData['cc']?.toString() ?? '0'}%'),
+            _buildReviewItem('Internal Systems (cs)',
+                '${_formData['cs']?.toString() ?? '0'}%'),
+            _buildReviewItem('Animals with Economic Value',
+                _formData['isAnyValueofAnimals']?.toString() ?? 'No'),
+            _buildReviewItem('Life Support Device',
+                _formData['lifeSupportDevice']?.toString() ?? 'No'),
+            _buildReviewItem('X Factor (Hospital)',
+                '${_formData['X']?.toStringAsFixed(4) ?? '0.00'}'),
+            _buildReviewItem('Power Line Present',
+                _formData['powerLinePresent']?.toString() ?? 'No'),
+            _buildReviewItem('Telecom Present',
+                _formData['telecomPresent']?.toString() ?? 'No'),
+          ]),
+          const SizedBox(height: 10),
+          _buildReviewSection(
+              'Cultural Heritage', Icons.museum, const Color(0xFF2196F3), [
+            _buildReviewItem('Cultural Heritage Z0',
+                '${_formData['cZ0']?.toString() ?? '0'}%'),
+            _buildReviewItem('Cultural Heritage Z1',
+                '${_formData['cZ1']?.toStringAsFixed(2) ?? '0.00'}%'),
+            _buildReviewItem('Total Value (ct)',
+                '${_formData['ct']?.toStringAsFixed(2) ?? '100.00'}%'),
+          ]),
+          const SizedBox(height: 10),
+          // Step 4: Zones
+          _buildReviewSection(
+              'Zone Definitions', Icons.location_on, const Color(0xFF4CAF50), [
+            _buildReviewItem(
+                'Total Zones', '${_formData['totalZones']?.toInt() ?? 0}'),
+            _buildReviewItem('Exposure Time (TZ)',
+                '${_formData['exposureTimeTZ']?.toStringAsFixed(0) ?? '8760'} hours'),
+            _buildReviewItem('Total Persons (nt)',
+                '${_formData['totalPersons']?.toStringAsFixed(0) ?? '0'}'),
+            ...List.generate(
+              (_formData['totalZones']?.toInt() ?? 0).clamp(0, 10),
+              (index) => _buildReviewItem(
+                'Zone $index Persons',
+                '${_formData['personsZone$index']?.toStringAsFixed(0) ?? '0'}',
+              ),
+            ),
+          ]),
+          ...List.generate(
+            (_formData['totalZones']?.toInt() ?? 0).clamp(0, 10),
+            (zoneIndex) {
+              final zoneKey = 'zone$zoneIndex';
+              final zoneParams = _formData['zoneParameters']?[zoneKey] ?? {};
+              return Column(
+                children: [
+                  const SizedBox(height: 10),
+                  _buildReviewSection(
+                    'Zone $zoneIndex Parameters',
+                    Icons.location_city,
+                    _getZoneColor(zoneIndex),
+                    [
+                      _buildReviewItem('Floor Surface (rt)',
+                          zoneParams['rt']?.toString() ?? 'N/A'),
+                      _buildReviewItem('Protection PTA',
+                          zoneParams['PTA']?.toString() ?? 'N/A'),
+                      _buildReviewItem('Protection PTU',
+                          zoneParams['PTU']?.toString() ?? 'N/A'),
+                      _buildReviewItem('Fire Risk (rf)',
+                          zoneParams['rf']?.toString() ?? 'N/A'),
+                      _buildReviewItem('Fire Protection (rp)',
+                          zoneParams['rp']?.toString() ?? 'N/A'),
+                      _buildReviewItem('Spatial Shield (KS2)',
+                          '${zoneParams['KS2']?.toStringAsFixed(4) ?? '1.00'}'),
+                      _buildReviewItem('Power KS3',
+                          zoneParams['KS3_power']?.toString() ?? 'N/A'),
+                      _buildReviewItem('Power PSPD',
+                          zoneParams['PSPD_power']?.toString() ?? 'N/A'),
+                      _buildReviewItem('Telecom KS3',
+                          zoneParams['KS3_telecom']?.toString() ?? 'N/A'),
+                      _buildReviewItem('Telecom PSPD',
+                          zoneParams['PSPD_telecom']?.toString() ?? 'N/A'),
+                      _buildReviewItem('Panic Risk (hz)',
+                          zoneParams['hz']?.toString() ?? 'N/A'),
+                      _buildReviewItem('Loss Type (LT)',
+                          zoneParams['LT']?.toString() ?? 'N/A'),
+                      _buildReviewItem(
+                          'LF1', zoneParams['LF1']?.toString() ?? 'N/A'),
+                      _buildReviewItem(
+                          'LO1', zoneParams['LO1']?.toString() ?? 'N/A'),
+                      _buildReviewItem('np (Persons Ratio)',
+                          '${zoneParams['np']?.toStringAsFixed(4) ?? '0.00'}'),
+                      _buildReviewItem(
+                          'LF2', zoneParams['LF2']?.toString() ?? 'N/A'),
+                      _buildReviewItem(
+                          'LO2', zoneParams['LO2']?.toString() ?? 'N/A'),
+                      _buildReviewItem(
+                          'LF3', zoneParams['LF3']?.toString() ?? 'N/A'),
+                      _buildReviewItem(
+                          'LT4', zoneParams['LT4']?.toString() ?? 'N/A'),
+                      _buildReviewItem(
+                          'LF4', zoneParams['LF4']?.toString() ?? 'N/A'),
+                      _buildReviewItem(
+                          'LO4', zoneParams['LO4']?.toString() ?? 'N/A'),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 10),
+          // Step 5: Cost-Benefit
+          _buildReviewSection('Cost-Benefit Analysis',
+              Icons.account_balance_wallet, const Color(0xFFFF9800), [
+            _buildReviewItem('Building Cost (ctotal)',
+                '\$${_formData['buildingCostMillions']?.toStringAsFixed(2) ?? '0.00'}M'),
+            _buildReviewItem('Protection Cost (CP)',
+                '\$${_formData['protectionCostMillions']?.toStringAsFixed(2) ?? '0.00'}M'),
+            _buildReviewItem('Interest Rate (i)',
+                '${((_formData['interestRate']?.toDouble() ?? 0.0) * 100).toStringAsFixed(1)}%'),
+            _buildReviewItem('Amortization Rate (a)',
+                '${((_formData['amortizationRate']?.toDouble() ?? 0.0) * 100).toStringAsFixed(1)}%'),
+            _buildReviewItem('Maintenance Rate (m)',
+                '${((_formData['maintenanceRate']?.toDouble() ?? 0.0) * 100).toStringAsFixed(1)}%'),
+          ]),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReviewSection(
+      String title, IconData icon, Color color, List<Widget> items) {
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(color: color.withOpacity(0.2), width: 1),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: color.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Icon(icon, color: color, size: 18),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                      ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            ...items,
+          ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildReviewItem(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(fontSize: 14, color: Colors.grey),
+          ),
+          Text(
+            value,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+          ),
+        ],
       ),
     );
   }
@@ -1687,48 +2284,45 @@ class _ModernRiskFormState extends State<ModernRiskForm> {
   Widget _buildModernSection(
       String title, IconData icon, Color color, List<Widget> children) {
     return Card(
-      elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(color: color.withOpacity(0.2), width: 1),
+      ),
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Colors.white,
-              color.withOpacity(0.05),
-            ],
-          ),
+          borderRadius: BorderRadius.circular(10),
+          color: Colors.white,
         ),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
                       color: color.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(6),
                     ),
-                    child: Icon(icon, color: color, size: 24),
+                    child: Icon(icon, color: color, size: 18),
                   ),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       title,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
                             color: Colors.grey[800],
+                            fontSize: 15,
                           ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               ...children,
             ],
           ),
@@ -1741,14 +2335,19 @@ class _ModernRiskFormState extends State<ModernRiskForm> {
       {double? min, double? max}) {
     return TextFormField(
       initialValue: _formData[key]?.toString() ?? '',
+      style: const TextStyle(fontSize: 14),
       decoration: InputDecoration(
         labelText: label,
-        prefixIcon: Icon(icon),
+        labelStyle: TextStyle(fontSize: 13, color: Colors.grey[600]),
+        prefixIcon: Icon(icon, size: 20),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(8),
         ),
         filled: true,
         fillColor: Colors.grey[50],
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        isDense: true,
       ),
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       inputFormatters: [
@@ -1770,9 +2369,17 @@ class _ModernRiskFormState extends State<ModernRiskForm> {
           _calculateShieldingFactors();
         }
 
-        // Recalculate collection areas when structure dimensions change
-        if (['length', 'width', 'height', 'adjLength', 'adjWidth', 'adjHeight']
-            .contains(key)) {
+        // Recalculate collection areas when structure dimensions or line lengths change
+        if ([
+          'length',
+          'width',
+          'height',
+          'adjLength',
+          'adjWidth',
+          'adjHeight',
+          'lengthPowerLine',
+          'lengthTlcLine'
+        ].contains(key)) {
           _calculateCollectionAreas();
         }
 
@@ -1785,9 +2392,17 @@ class _ModernRiskFormState extends State<ModernRiskForm> {
       },
       onSaved: (value) {
         _formData[key] = double.tryParse(value ?? '0') ?? 0.0;
-        // Recalculate collection areas when structure dimensions change
-        if (['length', 'width', 'height', 'adjLength', 'adjWidth', 'adjHeight']
-            .contains(key)) {
+        // Recalculate collection areas when structure dimensions or line lengths change
+        if ([
+          'length',
+          'width',
+          'height',
+          'adjLength',
+          'adjWidth',
+          'adjHeight',
+          'lengthPowerLine',
+          'lengthTlcLine'
+        ].contains(key)) {
           _calculateCollectionAreas();
         }
         // Recalculate total persons when zone-related fields change
@@ -1809,16 +2424,19 @@ class _ModernRiskFormState extends State<ModernRiskForm> {
 
     return DropdownButtonFormField<String>(
       initialValue: initialValue,
+      style: const TextStyle(fontSize: 14),
       decoration: InputDecoration(
         labelText: label,
-        prefixIcon: Icon(icon),
+        labelStyle: TextStyle(fontSize: 13, color: Colors.grey[600]),
+        prefixIcon: Icon(icon, size: 20),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(8),
         ),
         filled: true,
         fillColor: Colors.grey[50],
         contentPadding:
-            const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+            const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+        isDense: true,
       ),
       items: items.map((String item) {
         return DropdownMenuItem<String>(
@@ -1868,16 +2486,19 @@ class _ModernRiskFormState extends State<ModernRiskForm> {
 
     return DropdownButtonFormField<String>(
       value: currentValue,
+      style: const TextStyle(fontSize: 14),
       decoration: InputDecoration(
         labelText: label,
-        prefixIcon: Icon(icon),
+        labelStyle: TextStyle(fontSize: 13, color: Colors.grey[600]),
+        prefixIcon: Icon(icon, size: 20),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(8),
         ),
         filled: true,
         fillColor: Colors.grey[50],
         contentPadding:
-            const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+            const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+        isDense: true,
       ),
       items: ['No', 'Yes'].map((String item) {
         return DropdownMenuItem<String>(
@@ -1921,34 +2542,46 @@ class _ModernRiskFormState extends State<ModernRiskForm> {
       key: ValueKey(
           '${key}_${currentValue}'), // Force rebuild when value changes
       initialValue: displayValue,
+      style: const TextStyle(fontSize: 14, color: Colors.grey),
       decoration: InputDecoration(
         labelText: label,
+        labelStyle: TextStyle(fontSize: 13, color: Colors.grey[600]),
         helperText: helperText,
-        prefixIcon: Icon(icon),
+        helperStyle: TextStyle(fontSize: 11, color: Colors.grey[500]),
+        prefixIcon: Icon(icon, size: 20),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(8),
         ),
         filled: true,
         fillColor: Colors.grey[100],
-        suffixIcon: const Icon(Icons.lock, color: Colors.grey),
+        suffixIcon: const Icon(Icons.lock, color: Colors.grey, size: 18),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        isDense: true,
       ),
       readOnly: true,
-      style: const TextStyle(color: Colors.grey),
+    );
+  }
+
+  Widget _buildLoadingAnimation() {
+    return SizedBox(
+      width: 18,
+      height: 18,
+      child: CircularProgressIndicator(
+        strokeWidth: 2,
+        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+      ),
     );
   }
 
   Color _getZoneColor(int zoneIndex) {
     final colors = [
-      Colors.blue,
-      Colors.green,
-      Colors.orange,
-      Colors.purple,
-      Colors.red,
-      Colors.teal,
-      Colors.indigo,
-      Colors.pink,
-      Colors.amber,
-      Colors.cyan,
+      const Color(0xFF2196F3), // Blue
+      const Color(0xFF4CAF50), // Green
+      const Color(0xFFFF9800), // Orange
+      const Color(0xFF42A5F5), // Light Blue
+      const Color(0xFF66BB6A), // Light Green
+      const Color(0xFFFFB74D), // Light Orange
     ];
     return colors[zoneIndex % colors.length];
   }
@@ -2417,45 +3050,6 @@ class _ModernRiskFormState extends State<ModernRiskForm> {
       ),
       readOnly: true,
       style: const TextStyle(color: Colors.grey),
-    );
-  }
-
-  Widget _buildRiskReadOnlyField(
-      String label, String key, IconData icon, String helperText,
-      {required bool isScientific}) {
-    dynamic currentValue = _formData[key];
-    String displayValue;
-
-    if (isScientific && currentValue is double) {
-      // Format scientific notation for R1
-      displayValue = currentValue.toStringAsExponential(2);
-    } else if (currentValue is String) {
-      displayValue = currentValue;
-    } else if (currentValue is double) {
-      displayValue = currentValue.toStringAsFixed(6);
-    } else {
-      displayValue = 'Calculating...';
-    }
-
-    return TextFormField(
-      key: ValueKey('${key}_${currentValue}'),
-      initialValue: displayValue,
-      decoration: InputDecoration(
-        labelText: label,
-        helperText: helperText,
-        prefixIcon: Icon(icon),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-        filled: true,
-        fillColor: Colors.grey[100],
-        suffixIcon: const Icon(Icons.lock, color: Colors.grey),
-      ),
-      readOnly: true,
-      style: TextStyle(
-        color: Colors.grey[700],
-        fontWeight: isScientific ? FontWeight.bold : FontWeight.normal,
-      ),
     );
   }
 }

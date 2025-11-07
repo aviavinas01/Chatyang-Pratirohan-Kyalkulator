@@ -17,7 +17,7 @@ class ModernResultsDisplay extends StatelessWidget {
   Widget build(BuildContext context) {
     return _ModernResultsDisplayContent(
       key: ValueKey(
-          '${riskResult.r1}_${riskResult.r2}_${riskResult.r3}_${riskResult.r4}_${riskResult.nd}'),
+          'results_6tabs_${riskResult.r1}_${riskResult.r2}_${riskResult.r3}_${riskResult.r4}_${riskResult.nd}'),
       riskResult: riskResult,
       zoneParameters: zoneParameters,
     );
@@ -40,24 +40,17 @@ class _ModernResultsDisplayContent extends StatefulWidget {
 }
 
 class _ModernResultsDisplayContentState
-    extends State<_ModernResultsDisplayContent>
-    with SingleTickerProviderStateMixin {
+    extends State<_ModernResultsDisplayContent> {
   bool _isGeneratingPDF = false;
-  late TabController _tabController;
-
-  @override
-  void initState() {
-    super.initState();
-    _tabController = TabController(length: 7, vsync: this);
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
-  }
 
   Future<void> _generatePDF() async {
+    // Prompt for client name
+    final clientName = await _showClientNameDialog();
+    if (clientName == null || clientName.trim().isEmpty) {
+      // User cancelled or entered empty name
+      return;
+    }
+
     setState(() {
       _isGeneratingPDF = true;
     });
@@ -65,7 +58,7 @@ class _ModernResultsDisplayContentState
     try {
       final pdfService = report.ModernPDFService();
       await pdfService.generateModernReport(
-          widget.riskResult, widget.zoneParameters);
+          widget.riskResult, widget.zoneParameters, clientName.trim());
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -115,122 +108,244 @@ class _ModernResultsDisplayContentState
     }
   }
 
+  Future<String?> _showClientNameDialog() async {
+    final TextEditingController controller = TextEditingController();
+    
+    return showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return Dialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Header with icon
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF2196F3).withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        Icons.person_add,
+                        color: Color(0xFF2196F3),
+                        size: 24,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Enter Client Name',
+                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 18,
+                              color: Colors.grey[800],
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'This will be used in the PDF filename',
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: Colors.grey[600],
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                // Input field
+                TextField(
+                  controller: controller,
+                  autofocus: true,
+                  textCapitalization: TextCapitalization.words,
+                  style: const TextStyle(fontSize: 14),
+                  decoration: InputDecoration(
+                    labelText: 'Client Name',
+                    labelStyle: TextStyle(fontSize: 13, color: Colors.grey[600]),
+                    hintText: 'e.g., ABC Company, John Smith',
+                    hintStyle: TextStyle(fontSize: 13, color: Colors.grey[400]),
+                    prefixIcon: const Icon(Icons.business, size: 20),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide(color: Colors.grey.shade300),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide(color: Colors.grey.shade300),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: const BorderSide(color: Color(0xFF2196F3), width: 2),
+                    ),
+                    filled: true,
+                    fillColor: Colors.grey[50],
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                    isDense: true,
+                  ),
+                  onSubmitted: (value) {
+                    if (value.trim().isNotEmpty) {
+                      Navigator.of(context).pop(value.trim());
+                    }
+                  },
+                ),
+                const SizedBox(height: 24),
+                // Action buttons
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      child: Text(
+                        'Cancel',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.grey[700],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    ElevatedButton(
+                      onPressed: () {
+                        if (controller.text.trim().isNotEmpty) {
+                          Navigator.of(context).pop(controller.text.trim());
+                        }
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF2196F3),
+                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        elevation: 0,
+                      ),
+                      child: const Text(
+                        'Continue',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(8.0),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Risk Summary Card (Always visible)
           _buildRiskSummaryCard(),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
 
-          // Tab Bar
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 4,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: TabBar(
-              controller: _tabController,
-              isScrollable: true,
-              labelColor: Colors.blue[800],
-              unselectedLabelColor: Colors.grey[600],
-              indicatorColor: Colors.blue[800],
-              indicatorWeight: 3,
-              tabs: const [
-                Tab(icon: Icon(Icons.calculate), text: 'Collection Areas'),
-                Tab(icon: Icon(Icons.flash_on), text: 'Dangerous Events'),
-                Tab(icon: Icon(Icons.assessment), text: 'Risk Analysis'),
-                Tab(icon: Icon(Icons.shield), text: 'After Protection'),
-                Tab(icon: Icon(Icons.attach_money), text: 'Cost-Benefit'),
-                Tab(icon: Icon(Icons.layers), text: 'Zone Parameters'),
-                Tab(icon: Icon(Icons.business), text: 'Input Data'),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 16),
-
-          // Tab Bar View with fixed height
-          SizedBox(
-            height: 600,
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                _buildCollectionAreasTab(),
-                _buildDangerousEventsTab(),
-                _buildRiskAnalysisTab(),
-                _buildAfterProtectionTab(),
-                _buildCostBenefitTab(),
-                _buildZoneParametersTab(),
-                _buildInputDataTab(),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 16),
-
-          // Export PDF Button
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Colors.red[600]!, Colors.red[800]!],
+          // Collection and Events in two columns
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _buildCollectionAreasCard(),
               ),
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.red.withOpacity(0.3),
-                  blurRadius: 8,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _buildDangerousEventsCard(),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 10),
+
+          // Risk and Protection in two columns
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _buildRiskAnalysisCard(),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _buildAfterProtectionCard(),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 10),
+
+          // Cost in one column (full width)
+          _buildCostBenefitCard(),
+
+          const SizedBox(height: 10),
+
+          // Export PDF Button - Centered and Professional
+          Center(
             child: ElevatedButton.icon(
               onPressed: _isGeneratingPDF ? null : _generatePDF,
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.transparent,
-                shadowColor: Colors.transparent,
-                padding:
-                    const EdgeInsets.symmetric(vertical: 20, horizontal: 32),
+                backgroundColor: const Color(0xFF2196F3),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 28),
+                minimumSize: const Size(200, 48),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(8),
                 ),
+                elevation: 2,
               ),
               icon: _isGeneratingPDF
                   ? const SizedBox(
                       width: 20,
                       height: 20,
                       child: CircularProgressIndicator(
-                        strokeWidth: 2,
+                        strokeWidth: 2.5,
                         valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                       ),
                     )
-                  : const Icon(Icons.picture_as_pdf,
-                      color: Colors.white, size: 24),
+                  : const Icon(Icons.picture_as_pdf, size: 22),
               label: Text(
-                _isGeneratingPDF
-                    ? 'Generating PDF...'
-                    : 'Export Professional PDF Report',
+                _isGeneratingPDF ? 'Generating PDF...' : 'Export PDF Report',
                 style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.2,
                 ),
               ),
             ),
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
 
           // Disclaimer
           _buildDisclaimerCard(),
@@ -249,72 +364,76 @@ class _ModernResultsDisplayContentState
     final isProtectionRequired = r1 > rt1;
 
     return Card(
-      elevation: 8,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(
+          color: isProtectionRequired
+              ? Colors.red.withOpacity(0.3)
+              : const Color(0xFF4CAF50).withOpacity(0.3),
+          width: 1,
+        ),
+      ),
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: isProtectionRequired
-                ? [Colors.red[50]!, Colors.red[100]!]
-                : [Colors.green[50]!, Colors.green[100]!],
-          ),
+          borderRadius: BorderRadius.circular(10),
+          color: isProtectionRequired
+              ? Colors.red.withOpacity(0.05)
+              : const Color(0xFF4CAF50).withOpacity(0.05),
         ),
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(16),
         child: Column(
           children: [
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
                     color: isProtectionRequired
-                        ? Colors.red[200]
-                        : Colors.green[200],
-                    borderRadius: BorderRadius.circular(16),
+                        ? Colors.red.withOpacity(0.1)
+                        : const Color(0xFF4CAF50).withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   child: Icon(
                     isProtectionRequired ? Icons.warning : Icons.check_circle,
                     color: isProtectionRequired
-                        ? Colors.red[800]
-                        : Colors.green[800],
-                    size: 32,
+                        ? Colors.red[700]
+                        : const Color(0xFF4CAF50),
+                    size: 24,
                   ),
                 ),
-                const SizedBox(width: 24),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Lightning Risk Assessment Results',
-                        style:
-                            Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.grey[800],
-                                ),
+                        'Risk Assessment Results',
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 16,
+                              color: Colors.grey[800],
+                            ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 4),
                       Text(
                         isProtectionRequired
                             ? 'Protection Required'
                             : 'Protection Not Required',
-                        style:
-                            Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  color: isProtectionRequired
-                                      ? Colors.red[800]
-                                      : Colors.green[800],
-                                  fontWeight: FontWeight.w600,
-                                ),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: isProtectionRequired
+                                  ? Colors.red[700]
+                                  : const Color(0xFF4CAF50),
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
+                            ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 2),
                       Text(
                         'Recommended: ${widget.riskResult.protectionLevel}',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: Colors.grey[700],
-                              fontWeight: FontWeight.w500,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: Colors.grey[600],
+                              fontSize: 12,
                             ),
                       ),
                     ],
@@ -322,7 +441,7 @@ class _ModernResultsDisplayContentState
                 ),
               ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 12),
             Wrap(
               spacing: 12,
               runSpacing: 12,
@@ -343,22 +462,17 @@ class _ModernResultsDisplayContentState
     final exceedsThreshold = value > threshold;
 
     return Container(
-      constraints: const BoxConstraints(minWidth: 180),
-      padding: const EdgeInsets.all(16),
+      constraints: const BoxConstraints(minWidth: 140),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: exceedsThreshold ? Colors.red[300]! : Colors.green[300]!,
-          width: 2,
+          color: exceedsThreshold
+              ? Colors.red.withOpacity(0.3)
+              : const Color(0xFF4CAF50).withOpacity(0.3),
+          width: 1,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -367,34 +481,37 @@ class _ModernResultsDisplayContentState
             children: [
               Icon(
                 exceedsThreshold ? Icons.warning_amber : Icons.check_circle,
-                color: exceedsThreshold ? Colors.red[700] : Colors.green[700],
-                size: 20,
+                color: exceedsThreshold ? Colors.red[700] : const Color(0xFF4CAF50),
+                size: 16,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   label,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: Colors.grey[600],
                         fontWeight: FontWeight.w500,
+                        fontSize: 11,
                       ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           Text(
             value.toStringAsExponential(2),
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: exceedsThreshold ? Colors.red[800] : Colors.green[800],
+                  fontSize: 14,
+                  color: exceedsThreshold ? Colors.red[700] : const Color(0xFF4CAF50),
                 ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 2),
           Text(
             'Tolerable: ${threshold.toStringAsExponential(0)}',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: Colors.grey[500],
+                  fontSize: 10,
                 ),
           ),
         ],
@@ -402,414 +519,197 @@ class _ModernResultsDisplayContentState
     );
   }
 
-  Widget _buildCollectionAreasTab() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildSectionCard(
-            'Collection Areas',
-            Icons.calculate,
-            Colors.blue,
-            [
-              _buildDataRow(
-                  'AD - Collection area for flashes to the structure',
-                  'AD',
-                  '${widget.riskResult.collectionAreas['AD']?.toStringAsFixed(2)} m²'),
-              _buildDataRow(
-                  'AM - Collection area for flashes near the structure',
-                  'AM',
-                  '${widget.riskResult.collectionAreas['AM']?.toStringAsFixed(2)} m²'),
-              const Divider(),
-              _buildDataRow('AL(P) - Collection area for power line', 'AL(P)',
-                  '${widget.riskResult.collectionAreas['ALP']?.toStringAsFixed(2)} m²'),
-              _buildDataRow('AL(T) - Collection area for telecom line', 'AL(T)',
-                  '${widget.riskResult.collectionAreas['ALT']?.toStringAsFixed(2)} m²'),
-              const Divider(),
-              _buildDataRow(
-                  'AI(P) - Collection area for power line ground flashes',
-                  'AI(P)',
-                  '${widget.riskResult.collectionAreas['AIP']?.toStringAsFixed(2)} m²'),
-              _buildDataRow(
-                  'AI(T) - Collection area for telecom line ground flashes',
-                  'AI(T)',
-                  '${widget.riskResult.collectionAreas['AIT']?.toStringAsFixed(2)} m²'),
-              const Divider(),
-              _buildDataRow(
-                  'ADJ(P) - Adjacent structure collection area (Power)',
-                  'ADJ(P)',
-                  '${widget.riskResult.collectionAreas['ADJP']?.toStringAsFixed(2)} m²'),
-              _buildDataRow(
-                  'ADJ(T) - Adjacent structure collection area (Telecom)',
-                  'ADJ(T)',
-                  '${widget.riskResult.collectionAreas['ADJT']?.toStringAsFixed(2)} m²'),
-            ],
-          ),
-        ],
-      ),
+  Widget _buildCollectionAreasCard() {
+    return _buildSectionCard(
+      'Collection Areas',
+      Icons.calculate,
+      Colors.blue,
+      [
+        _buildDataRow(
+            'AD - Collection area for flashes to the structure',
+            'AD',
+            '${widget.riskResult.collectionAreas['AD']?.toStringAsFixed(2)} m²'),
+        _buildDataRow(
+            'AM - Collection area for flashes near the structure',
+            'AM',
+            '${widget.riskResult.collectionAreas['AM']?.toStringAsFixed(2)} m²'),
+        const Divider(),
+        _buildDataRow('AL(P) - Collection area for power line', 'AL(P)',
+            '${widget.riskResult.collectionAreas['ALP']?.toStringAsFixed(2)} m²'),
+        _buildDataRow('AL(T) - Collection area for telecom line', 'AL(T)',
+            '${widget.riskResult.collectionAreas['ALT']?.toStringAsFixed(2)} m²'),
+        const Divider(),
+        _buildDataRow(
+            'AI(P) - Collection area for power line ground flashes',
+            'AI(P)',
+            '${widget.riskResult.collectionAreas['AIP']?.toStringAsFixed(2)} m²'),
+        _buildDataRow(
+            'AI(T) - Collection area for telecom line ground flashes',
+            'AI(T)',
+            '${widget.riskResult.collectionAreas['AIT']?.toStringAsFixed(2)} m²'),
+        const Divider(),
+        _buildDataRow(
+            'ADJ(P) - Adjacent structure collection area (Power)',
+            'ADJ(P)',
+            '${widget.riskResult.collectionAreas['ADJP']?.toStringAsFixed(2)} m²'),
+        _buildDataRow(
+            'ADJ(T) - Adjacent structure collection area (Telecom)',
+            'ADJ(T)',
+            '${widget.riskResult.collectionAreas['ADJT']?.toStringAsFixed(2)} m²'),
+      ],
     );
   }
 
-  Widget _buildDangerousEventsTab() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildSectionCard(
-            'Annual Number of Dangerous Events',
-            Icons.flash_on,
-            Colors.orange,
-            [
-              _buildDataRow('ND - Flashes to the structure', 'ND',
-                  widget.riskResult.nd.toStringAsFixed(4)),
-              _buildDataRow('NM - Flashes near the structure', 'NM',
-                  widget.riskResult.nm.toStringAsFixed(4)),
-              const Divider(),
-              _buildDataRow('NL(P) - Flashes to power line', 'NL(P)',
-                  widget.riskResult.nl_p.toStringAsFixed(4)),
-              _buildDataRow('NL(T) - Flashes to telecom line', 'NL(T)',
-                  widget.riskResult.nl_t.toStringAsFixed(4)),
-              const Divider(),
-              _buildDataRow('NI(P/T) - Flashes near lines', 'NI',
-                  widget.riskResult.ni.toStringAsFixed(4)),
-              const Divider(),
-              _buildDataRow('NDJ(P) - Flashes to adjacent structure (Power)',
-                  'NDJ(P)', widget.riskResult.ndj_p.toStringAsFixed(4)),
-              _buildDataRow('NDJ(T) - Flashes to adjacent structure (Telecom)',
-                  'NDJ(T)', widget.riskResult.ndj_t.toStringAsFixed(4)),
-            ],
-          ),
-        ],
-      ),
+  Widget _buildDangerousEventsCard() {
+    return _buildSectionCard(
+      'Annual Number of Dangerous Events',
+      Icons.flash_on,
+      Colors.orange,
+      [
+        _buildDataRow('ND - Flashes to the structure', 'ND',
+            widget.riskResult.nd.toStringAsFixed(4)),
+        _buildDataRow('NM - Flashes near the structure', 'NM',
+            widget.riskResult.nm.toStringAsFixed(4)),
+        const Divider(),
+        _buildDataRow('NL(P) - Flashes to power line', 'NL(P)',
+            widget.riskResult.nl_p.toStringAsFixed(4)),
+        _buildDataRow('NL(T) - Flashes to telecom line', 'NL(T)',
+            widget.riskResult.nl_t.toStringAsFixed(4)),
+        const Divider(),
+        _buildDataRow('NI(P/T) - Flashes near lines', 'NI',
+            widget.riskResult.ni.toStringAsFixed(4)),
+        const Divider(),
+        _buildDataRow('NDJ(P) - Flashes to adjacent structure (Power)',
+            'NDJ(P)', widget.riskResult.ndj_p.toStringAsFixed(4)),
+        _buildDataRow('NDJ(T) - Flashes to adjacent structure (Telecom)',
+            'NDJ(T)', widget.riskResult.ndj_t.toStringAsFixed(4)),
+      ],
     );
   }
 
-  Widget _buildRiskAnalysisTab() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildSectionCard(
-            'Risk Before Protection',
-            Icons.assessment,
-            Colors.red,
-            [
-              _buildDataRow('R1 - Risk of Loss of Human Life', 'R1',
-                  '${widget.riskResult.r1.toStringAsExponential(2)} (Tolerable: ${widget.riskResult.tolerableR1.toStringAsExponential(0)})'),
-              _buildDataRow('R2 - Risk of Loss of Public Service', 'R2',
-                  '${widget.riskResult.r2.toStringAsExponential(2)} (Tolerable: 1.00E-3)'),
-              _buildDataRow('R3 - Risk of Loss of Cultural Heritage', 'R3',
-                  '${widget.riskResult.r3.toStringAsExponential(2)} (Tolerable: 1.00E-4)'),
-              _buildDataRow('R4 - Risk of Economic Loss', 'R4',
-                  '${widget.riskResult.r4.toStringAsExponential(2)} (Tolerable: 1.00E-3)'),
-              const Divider(),
-              _buildDataRow(
-                  'Protection Required?',
-                  '',
-                  widget.riskResult.r1 > widget.riskResult.tolerableR1
-                      ? 'YES'
-                      : 'NO'),
-              _buildDataRow('Recommended Protection Level', '',
-                  widget.riskResult.protectionLevel),
-            ],
-          ),
-        ],
-      ),
+  Widget _buildRiskAnalysisCard() {
+    return _buildSectionCard(
+      'Risk Before Protection',
+      Icons.assessment,
+      Colors.red,
+      [
+        _buildDataRow('R1 - Risk of Loss of Human Life', 'R1',
+            '${widget.riskResult.r1.toStringAsExponential(2)} (Tolerable: ${widget.riskResult.tolerableR1.toStringAsExponential(0)})'),
+        _buildDataRow('R2 - Risk of Loss of Public Service', 'R2',
+            '${widget.riskResult.r2.toStringAsExponential(2)} (Tolerable: 1.00E-3)'),
+        _buildDataRow('R3 - Risk of Loss of Cultural Heritage', 'R3',
+            '${widget.riskResult.r3.toStringAsExponential(2)} (Tolerable: 1.00E-4)'),
+        _buildDataRow('R4 - Risk of Economic Loss', 'R4',
+            '${widget.riskResult.r4.toStringAsExponential(2)} (Tolerable: 1.00E-3)'),
+        const Divider(),
+        _buildDataRow(
+            'Protection Required?',
+            '',
+            widget.riskResult.r1 > widget.riskResult.tolerableR1
+                ? 'YES'
+                : 'NO'),
+        _buildDataRow('Recommended Protection Level', '',
+            widget.riskResult.protectionLevel),
+      ],
     );
   }
 
-  Widget _buildAfterProtectionTab() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildSectionCard(
-            'Risk After Protection Measures',
-            Icons.shield,
-            Colors.green,
-            [
-              _buildDataRow('R1 (After) - Risk of Loss of Human Life', 'R1',
-                  '${widget.riskResult.r1AfterProtection.toStringAsExponential(2)}'),
-              _buildDataRow('R2 (After) - Risk of Loss of Public Service', 'R2',
-                  '${widget.riskResult.r2AfterProtection.toStringAsExponential(2)}'),
-              _buildDataRow(
-                  'R3 (After) - Risk of Loss of Cultural Heritage',
-                  'R3',
-                  '${widget.riskResult.r3AfterProtection.toStringAsExponential(2)}'),
-              _buildDataRow('R4 (After) - Risk of Economic Loss', 'R4',
-                  '${widget.riskResult.r4AfterProtection.toStringAsExponential(2)}'),
-              const Divider(),
-              _buildDataRow('R1 Reduction', '',
-                  '${((1 - widget.riskResult.r1AfterProtection / widget.riskResult.r1) * 100).toStringAsFixed(1)}%'),
-              _buildDataRow('R2 Reduction', '',
-                  '${((1 - widget.riskResult.r2AfterProtection / widget.riskResult.r2) * 100).toStringAsFixed(1)}%'),
-              _buildDataRow('R4 Reduction', '',
-                  '${((1 - widget.riskResult.r4AfterProtection / widget.riskResult.r4) * 100).toStringAsFixed(1)}%'),
-            ],
-          ),
-        ],
-      ),
+  Widget _buildAfterProtectionCard() {
+    return _buildSectionCard(
+      'Risk After Protection Measures',
+      Icons.shield,
+      Colors.green,
+      [
+        _buildDataRow('R1 (After) - Risk of Loss of Human Life', 'R1',
+            '${widget.riskResult.r1AfterProtection.toStringAsExponential(2)}'),
+        _buildDataRow('R2 (After) - Risk of Loss of Public Service', 'R2',
+            '${widget.riskResult.r2AfterProtection.toStringAsExponential(2)}'),
+        _buildDataRow(
+            'R3 (After) - Risk of Loss of Cultural Heritage',
+            'R3',
+            '${widget.riskResult.r3AfterProtection.toStringAsExponential(2)}'),
+        _buildDataRow('R4 (After) - Risk of Economic Loss', 'R4',
+            '${widget.riskResult.r4AfterProtection.toStringAsExponential(2)}'),
+        const Divider(),
+        _buildDataRow('R1 Reduction', '',
+            '${((1 - widget.riskResult.r1AfterProtection / widget.riskResult.r1) * 100).toStringAsFixed(1)}%'),
+        _buildDataRow('R2 Reduction', '',
+            '${((1 - widget.riskResult.r2AfterProtection / widget.riskResult.r2) * 100).toStringAsFixed(1)}%'),
+        _buildDataRow('R4 Reduction', '',
+            '${((1 - widget.riskResult.r4AfterProtection / widget.riskResult.r4) * 100).toStringAsFixed(1)}%'),
+      ],
     );
   }
 
-  Widget _buildCostBenefitTab() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildSectionCard(
-            'Cost-Benefit Analysis',
-            Icons.attach_money,
-            Colors.amber,
-            [
-              _buildDataRow('Total Cost of Structure', 'Ctotal',
-                  '\$${widget.riskResult.totalCostOfStructure.toStringAsFixed(2)} million USD'),
-              const Divider(),
-              _buildDataRow('CL - Cost of Loss Before Protection', 'CL',
-                  '\$${widget.riskResult.costOfLossBeforeProtection.toStringAsFixed(4)} million USD'),
-              _buildDataRow('CRL - Cost of Loss After Protection', 'CRL',
-                  '\$${widget.riskResult.costOfLossAfterProtection.toStringAsFixed(4)} million USD'),
-              _buildDataRow('CPM - Annual Cost of Protection Measures', 'CPM',
-                  '\$${widget.riskResult.annualCostOfProtection.toStringAsFixed(4)} million USD'),
-              const Divider(),
-              _buildDataRow('SM - Annual Savings (CL - CPM - CRL)', 'SM',
-                  '\$${widget.riskResult.annualSavings.toStringAsFixed(4)} million USD'),
-              const Divider(),
-              _buildDataRow('Is Protection Economical?', '',
-                  widget.riskResult.isProtectionEconomical ? 'YES' : 'NO'),
-            ],
-          ),
-        ],
-      ),
+  Widget _buildCostBenefitCard() {
+    return _buildSectionCard(
+      'Cost-Benefit Analysis',
+      Icons.attach_money,
+      Colors.amber,
+      [
+        _buildDataRow('Total Cost of Structure', 'Ctotal',
+            '\$${widget.riskResult.totalCostOfStructure.toStringAsFixed(2)} million USD'),
+        const Divider(),
+        _buildDataRow('CL - Cost of Loss Before Protection', 'CL',
+            '\$${widget.riskResult.costOfLossBeforeProtection.toStringAsFixed(4)} million USD'),
+        _buildDataRow('CRL - Cost of Loss After Protection', 'CRL',
+            '\$${widget.riskResult.costOfLossAfterProtection.toStringAsFixed(4)} million USD'),
+        _buildDataRow('CPM - Annual Cost of Protection Measures', 'CPM',
+            '\$${widget.riskResult.annualCostOfProtection.toStringAsFixed(4)} million USD'),
+        const Divider(),
+        _buildDataRow('SM - Annual Savings (CL - CPM - CRL)', 'SM',
+            '\$${widget.riskResult.annualSavings.toStringAsFixed(4)} million USD'),
+        const Divider(),
+        _buildDataRow('Is Protection Economical?', '',
+            widget.riskResult.isProtectionEconomical ? 'YES' : 'NO'),
+      ],
     );
   }
 
-  Widget _buildZoneParametersTab() {
-    final z0 = widget.zoneParameters.zoneParameters['zone0'] ?? {};
-    final z1 = widget.zoneParameters.zoneParameters['zone1'] ?? {};
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildSectionCard(
-            'Zone 0 Parameters',
-            Icons.location_city,
-            Colors.purple,
-            [
-              _buildDataRow(
-                  'Floor Surface Type', 'rt', z0['rt']?.toString() ?? 'N/A'),
-              _buildDataRow(
-                  'Shock Protection', 'PTA', z0['PTA']?.toString() ?? 'N/A'),
-              _buildDataRow('Protection Against Shock', 'PTU',
-                  z0['PTU']?.toString() ?? 'N/A'),
-              _buildDataRow(
-                  'Risk of Fire', 'rf', z0['rf']?.toString() ?? 'N/A'),
-              _buildDataRow(
-                  'Fire Protection', 'rp', z0['rp']?.toString() ?? 'N/A'),
-              _buildDataRow(
-                  'Spatial Shield', 'KS2', z0['KS2']?.toString() ?? 'N/A'),
-              _buildDataRow('Internal Power Systems', 'hz',
-                  z0['hz']?.toString() ?? 'N/A'),
-              const Divider(),
-              _buildDataRow('People in Danger', 'np',
-                  z0['np']?.toStringAsFixed(4) ?? 'N/A'),
-              _buildDataRow('Cultural Heritage Potential', 'cp',
-                  z0['cp']?.toStringAsFixed(4) ?? 'N/A'),
-              _buildDataRow('Structure Value Potential', 'sp',
-                  z0['sp']?.toStringAsFixed(4) ?? 'N/A'),
-            ],
-          ),
-          const SizedBox(height: 16),
-          _buildSectionCard(
-            'Zone 1 Parameters',
-            Icons.business,
-            Colors.indigo,
-            [
-              _buildDataRow(
-                  'Floor Surface Type', 'rt', z1['rt']?.toString() ?? 'N/A'),
-              _buildDataRow(
-                  'Shock Protection', 'PTA', z1['PTA']?.toString() ?? 'N/A'),
-              _buildDataRow('Protection Against Shock', 'PTU',
-                  z1['PTU']?.toString() ?? 'N/A'),
-              _buildDataRow(
-                  'Risk of Fire', 'rf', z1['rf']?.toString() ?? 'N/A'),
-              _buildDataRow(
-                  'Fire Protection', 'rp', z1['rp']?.toString() ?? 'N/A'),
-              _buildDataRow(
-                  'Spatial Shield', 'KS2', z1['KS2']?.toString() ?? 'N/A'),
-              _buildDataRow('Power Internal Wiring', 'KS3',
-                  z1['KS3_power']?.toString() ?? 'N/A'),
-              _buildDataRow(
-                  'Power SPD', 'PSPD', z1['PSPD_power']?.toString() ?? 'N/A'),
-              _buildDataRow('Telecom Internal Wiring', 'KS3',
-                  z1['KS3_telecom']?.toString() ?? 'N/A'),
-              _buildDataRow('Telecom SPD', 'PSPD',
-                  z1['PSPD_telecom']?.toString() ?? 'N/A'),
-              _buildDataRow('Internal Power Systems', 'hz',
-                  z1['hz']?.toString() ?? 'N/A'),
-              const Divider(),
-              _buildDataRow('People in Danger', 'np',
-                  z1['np']?.toStringAsFixed(4) ?? 'N/A'),
-              _buildDataRow('Cultural Heritage Potential', 'cp',
-                  z1['cp']?.toStringAsFixed(4) ?? 'N/A'),
-              _buildDataRow('Structure Value Potential', 'sp',
-                  z1['sp']?.toStringAsFixed(4) ?? 'N/A'),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildInputDataTab() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildSectionCard(
-            'Structure Dimensions',
-            Icons.business,
-            Colors.blue,
-            [
-              _buildDataRow('Length', 'L', '${widget.zoneParameters.length} m'),
-              _buildDataRow('Width', 'W', '${widget.zoneParameters.width} m'),
-              _buildDataRow('Height', 'H', '${widget.zoneParameters.height} m'),
-              _buildDataRow('Construction Material', 'PS',
-                  widget.zoneParameters.constructionMaterial),
-              _buildDataRow('Collection Area', 'AD',
-                  '${widget.riskResult.collectionAreas['AD']?.toStringAsFixed(2)} m²'),
-            ],
-          ),
-          const SizedBox(height: 16),
-          _buildSectionCard(
-            'Environmental Factors',
-            Icons.cloud,
-            Colors.green,
-            [
-              _buildDataRow('Lightning Flash Density', 'NG',
-                  '${widget.zoneParameters.lightningFlashDensity} flashes/km²/year'),
-              _buildDataRow('Location Factor', 'CD',
-                  widget.zoneParameters.locationFactorKey),
-              _buildDataRow('Environmental Factor', 'CE',
-                  widget.zoneParameters.environmentalFactorKey),
-              _buildDataRow(
-                  'LPS Status', 'PB', widget.zoneParameters.lpsStatus),
-              _buildDataRow('Equipotential Bonding', 'PEB',
-                  widget.zoneParameters.equipotentialBonding),
-            ],
-          ),
-          const SizedBox(height: 16),
-          _buildSectionCard(
-            'Power Line Parameters',
-            Icons.electrical_services,
-            Colors.purple,
-            [
-              _buildDataRow(
-                  'Length', 'LL', '${widget.zoneParameters.lengthPowerLine} m'),
-              _buildDataRow('Installation Type', 'CI',
-                  widget.zoneParameters.installationPowerLine),
-              _buildDataRow(
-                  'Line Type', 'CT', widget.zoneParameters.lineTypePowerLine),
-              _buildDataRow('Withstand Voltage', 'UW',
-                  '${widget.zoneParameters.powerUW} kV'),
-              _buildDataRow(
-                  'Shielding', 'CLD', widget.zoneParameters.powerShielding),
-            ],
-          ),
-          const SizedBox(height: 16),
-          _buildSectionCard(
-            'Telecom Line Parameters',
-            Icons.wifi,
-            Colors.teal,
-            [
-              _buildDataRow(
-                  'Length', 'LL', '${widget.zoneParameters.lengthTlcLine} m'),
-              _buildDataRow('Installation Type', 'CI',
-                  widget.zoneParameters.installationTlcLine),
-              _buildDataRow(
-                  'Line Type', 'CT', widget.zoneParameters.lineTypeTlcLine),
-              _buildDataRow('Withstand Voltage', 'UW',
-                  '${widget.zoneParameters.tlcUW} kV'),
-              _buildDataRow(
-                  'Shielding', 'CLD', widget.zoneParameters.tlcShielding),
-            ],
-          ),
-          const SizedBox(height: 16),
-          _buildSectionCard(
-            'Economic & Cultural Values',
-            Icons.account_balance,
-            Colors.amber,
-            [
-              _buildDataRow('Total Cost of Structure', '',
-                  widget.zoneParameters.totalCostOfStructure),
-              _buildDataRow('Exposure Time', 'TZ',
-                  '${widget.zoneParameters.exposureTimeTZ} hours/year'),
-              _buildDataRow('Total Persons', 'nt',
-                  '${widget.zoneParameters.totalPersonsNT}'),
-              _buildDataRow('Persons in Zone 0', 'nz0',
-                  '${widget.zoneParameters.personsZone0}'),
-              _buildDataRow('Persons in Zone 1', 'nz1',
-                  '${widget.zoneParameters.personsZone1}'),
-              const Divider(),
-              _buildDataRow('Animals Value', 'ca', widget.zoneParameters.ca),
-              _buildDataRow('Building Value', 'cb', widget.zoneParameters.cb),
-              _buildDataRow('Content Value', 'cc', widget.zoneParameters.cc),
-              _buildDataRow('Systems Value', 'cs', widget.zoneParameters.cs),
-              const Divider(),
-              _buildDataRow('Cultural Heritage Z0', 'cZ0',
-                  '${widget.zoneParameters.cZ0}%'),
-              _buildDataRow('Cultural Heritage Z1', 'cZ1',
-                  '${widget.zoneParameters.cZ1}%'),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+  // Removed _buildZoneParametersTab() - zones tab eliminated
 
   Widget _buildSectionCard(
       String title, IconData icon, Color color, List<Widget> children) {
     return Card(
-      elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(color: color.withOpacity(0.2), width: 1),
+      ),
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Colors.white, color.withOpacity(0.03)],
-          ),
+          borderRadius: BorderRadius.circular(10),
+          color: Colors.white,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: color.withOpacity(0.1),
                 borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(12),
-                  topRight: Radius.circular(12),
+                  topLeft: Radius.circular(10),
+                  topRight: Radius.circular(10),
                 ),
               ),
               child: Row(
                 children: [
-                  Icon(icon, color: color, size: 24),
-                  const SizedBox(width: 12),
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: color.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Icon(icon, color: color, size: 18),
+                  ),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       title,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 15,
                             color: color,
                           ),
                     ),
@@ -818,7 +718,7 @@ class _ModernResultsDisplayContentState
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(12),
               child: Column(children: children),
             ),
           ],
@@ -829,44 +729,47 @@ class _ModernResultsDisplayContentState
 
   Widget _buildDataRow(String parameter, String symbol, String value) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
           Expanded(
             flex: 4,
             child: Text(
               parameter,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Colors.grey[700],
+                    fontSize: 13,
                   ),
             ),
           ),
           if (symbol.isNotEmpty) ...[
             Container(
-              width: 60,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              width: 50,
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
               decoration: BoxDecoration(
                 color: Colors.grey[100],
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
                 symbol,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: Colors.blue[800],
+                      color: const Color(0xFF2196F3),
+                      fontSize: 12,
                     ),
                 textAlign: TextAlign.center,
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 10),
           ],
           Expanded(
             flex: 4,
             child: Text(
               value,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Colors.grey[900],
                     fontWeight: FontWeight.w500,
+                    fontSize: 13,
                   ),
             ),
           ),
@@ -877,36 +780,48 @@ class _ModernResultsDisplayContentState
 
   Widget _buildDisclaimerCard() {
     return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(color: const Color(0xFF2196F3).withOpacity(0.2), width: 1),
+      ),
       child: Container(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          color: Colors.blue[50],
+          borderRadius: BorderRadius.circular(10),
+          color: const Color(0xFF2196F3).withOpacity(0.05),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Icon(Icons.info_outline, color: Colors.blue[700], size: 24),
-                const SizedBox(width: 12),
+                Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF2196F3).withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: const Icon(Icons.info_outline, color: Color(0xFF2196F3), size: 18),
+                ),
+                const SizedBox(width: 10),
                 Text(
                   'Disclaimer',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: Colors.blue[800],
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                        color: const Color(0xFF2196F3),
                       ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             Text(
               'The IEC lightning risk assessment calculator is intended to assist in the analysis of various criteria to determine the risk of loss due to lightning. It is not possible to cover each special design element that may render a structure more or less susceptible to lightning damage. In special cases, personal and economic factors may be very important and should be considered in addition to the assessment obtained by use of this tool. It is intended that this tool be used in conjunction with the written standard IEC62305-2.',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Colors.grey[700],
-                    height: 1.5,
+                    fontSize: 12,
+                    height: 1.4,
                   ),
             ),
           ],

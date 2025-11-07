@@ -22,6 +22,9 @@ class _ModernHomeScreenState extends State<ModernHomeScreen>
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    _tabController.addListener(() {
+      setState(() {}); // Rebuild when tab changes to update IndexedStack index
+    });
   }
 
   @override
@@ -52,104 +55,81 @@ class _ModernHomeScreenState extends State<ModernHomeScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey[50],
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(190),
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Theme.of(context).colorScheme.primary,
-                Theme.of(context).colorScheme.secondary,
-              ],
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.1),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
+      appBar: AppBar(
+        elevation: 0,
+        backgroundColor: const Color(0xFF2196F3), // Blue
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.2),
+                borderRadius: BorderRadius.circular(8),
               ),
-            ],
-          ),
-          child: SafeArea(
-            child: Column(
+              child: const Icon(
+                Icons.flash_on,
+                color: Colors.white,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 6),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Icon(
-                          Icons.flash_on,
-                          color: Colors.white,
-                          size: 28,
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Lightning Risk Assessment',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleLarge
-                                  ?.copyWith(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'IEC 62305-2 Standard Compliance Calculator',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
-                                  ?.copyWith(
-                                    color: Colors.white.withOpacity(0.9),
-                                  ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                Text(
+                  'Lightning Risk Assessment',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
                   ),
                 ),
-                TabBar(
-                  controller: _tabController,
-                  indicatorColor: Colors.white,
-                  labelColor: Colors.white,
-                  unselectedLabelColor: Colors.white.withOpacity(0.7),
-                  indicatorWeight: 3,
-                  tabs: const [
-                    Tab(
-                      icon: Icon(Icons.calculate),
-                      text: 'Risk Assessment',
-                    ),
-                    Tab(
-                      icon: Icon(Icons.assessment),
-                      text: 'Results & Report',
-                    ),
-                  ],
+                Text(
+                  'IEC 62305-2 Calculator',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Colors.white.withOpacity(0.85),
+                    fontSize: 11,
+                  ),
                 ),
               ],
             ),
+          ],
+        ),
+        bottom: TabBar(
+          controller: _tabController,
+          indicatorColor: Colors.white,
+          indicatorWeight: 3,
+          labelColor: Colors.white,
+          unselectedLabelColor: Colors.white.withOpacity(0.7),
+          labelStyle: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
           ),
+          unselectedLabelStyle: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.normal,
+          ),
+          tabs: const [
+            Tab(
+              icon: Icon(Icons.calculate, size: 20),
+              text: 'Assessment',
+              height: 48,
+            ),
+            Tab(
+              icon: Icon(Icons.assessment, size: 20),
+              text: 'Results',
+              height: 48,
+            ),
+          ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
+      body: IndexedStack(
+        index: _tabController.index,
         children: [
           // Tab 1: Risk Assessment Form
-          ModernRiskForm(
+          _FormTab(
+            key: const ValueKey('risk_form'),
             onRiskCalculated: onRiskCalculated,
             onCalculationStarted: onCalculationStarted,
             isCalculating: isCalculating,
@@ -200,6 +180,38 @@ class _ModernHomeScreenState extends State<ModernHomeScreen>
                 ),
         ],
       ),
+    );
+  }
+}
+
+// Wrapper widget to preserve form state when switching tabs
+class _FormTab extends StatefulWidget {
+  final Function(RiskResult, ZoneParameters) onRiskCalculated;
+  final VoidCallback onCalculationStarted;
+  final bool isCalculating;
+
+  const _FormTab({
+    super.key,
+    required this.onRiskCalculated,
+    required this.onCalculationStarted,
+    required this.isCalculating,
+  });
+
+  @override
+  State<_FormTab> createState() => _FormTabState();
+}
+
+class _FormTabState extends State<_FormTab> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context); // Required for AutomaticKeepAliveClientMixin
+    return ModernRiskForm(
+      onRiskCalculated: widget.onRiskCalculated,
+      onCalculationStarted: widget.onCalculationStarted,
+      isCalculating: widget.isCalculating,
     );
   }
 }

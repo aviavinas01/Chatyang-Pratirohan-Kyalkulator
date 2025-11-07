@@ -8,7 +8,7 @@ import '../models/zone_parameters.dart';
 
 class ModernPDFService {
   Future<void> generateModernReport(
-      RiskResult riskResult, ZoneParameters zoneParams) async {
+      RiskResult riskResult, ZoneParameters zoneParams, String clientName) async {
     try {
       final pdf = pw.Document();
 
@@ -29,10 +29,30 @@ class ModernPDFService {
         ),
       );
 
+      // Generate filename: ClientName_CurrentDate_CurrentTime_LightningRiskAssessment.pdf
+      final now = DateTime.now();
+      
+      // Format date as yyyyMMdd
+      final dateStr = '${now.year.toString().padLeft(4, '0')}'
+          '${now.month.toString().padLeft(2, '0')}'
+          '${now.day.toString().padLeft(2, '0')}';
+      
+      // Format time as HHmmss
+      final timeStr = '${now.hour.toString().padLeft(2, '0')}'
+          '${now.minute.toString().padLeft(2, '0')}'
+          '${now.second.toString().padLeft(2, '0')}';
+      
+      // Sanitize client name (remove invalid filename characters)
+      final sanitizedClientName = clientName
+          .replaceAll(RegExp(r'[<>:"/\\|?*]'), '_')
+          .replaceAll(' ', '_');
+      
+      final fileName = '${sanitizedClientName}_${dateStr}_${timeStr}_LightningRiskAssessment.pdf';
+
       final pdfBytes = await pdf.save();
-      await Printing.layoutPdf(
-        onLayout: (PdfPageFormat format) async => pdfBytes,
-        name: 'Lightning_Risk_Assessment_Report.pdf',
+      await Printing.sharePdf(
+        bytes: pdfBytes,
+        filename: fileName,
       );
     } catch (e) {
       print('PDF Generation Error: $e');
