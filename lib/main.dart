@@ -34,8 +34,8 @@ class LightningRiskApp extends StatelessWidget {
           onTertiary: Colors.white,
         ),
         appBarTheme: const AppBarTheme(
-          centerTitle: true,
-          elevation: 0,
+           centerTitle: true,
+           elevation: 0,
           scrolledUnderElevation: 1,
         ),
         cardTheme: CardThemeData(

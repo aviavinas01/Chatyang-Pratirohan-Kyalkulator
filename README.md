@@ -1,125 +1,101 @@
-# ⚡ Lightning Risk Assessment Calculator
+# चट्याङ प्रतिरोहण क्याल्कुलेटर 0.४
 
-A professional Flutter application for calculating lightning risk assessment according to **IEC 62305-2** international standards.
+A professional-grade Flutter application for lightning risk assessment in full compliance with **IEC 62305-2** international standards. Built for engineers and safety professionals who need accurate, auditable calculations and exportable reports.
 
-## 📋 Overview
+---
 
-This application helps engineers and safety professionals assess the risk of lightning strikes to structures and determine appropriate protection measures. It implements the complete calculation methodology specified in IEC 62305-2 standard.
+## Overview
 
-## ✨ Features
+This application implements the complete risk assessment methodology defined in IEC 62305-2, covering collection area calculations, dangerous event probabilities, risk component analysis, and total risk evaluation across all four risk types (R1–R4). All calculations run locally with no external dependencies.
 
-- ✅ Complete IEC 62305-2 compliance
-- 📊 Comprehensive risk assessment (R1, R2, R3, R4)
-- 📄 Professional PDF report generation
-- 🎯 Automatic protection level determination
-- 💻 Responsive design (Mobile, Tablet, Desktop)
-- 🔍 Detailed calculation breakdown
-- 📈 Collection area calculations
-- ⚠️ Risk component analysis
+---
 
-## 🏗️ Architecture
+## Features
 
-The application follows **Clean Architecture** principles with clear separation of concerns:
+- Full IEC 62305-2 compliance
+- Comprehensive risk assessment: R1, R2, R3, R4
+- Professional PDF report generation
+- Automatic protection level determination
+- Responsive layout for mobile, tablet, and desktop
+- Detailed calculation breakdown with intermediate values
+- Collection area and risk component analysis
+
+---
+
+## Architecture
+
+The project follows Clean Architecture with strict separation of concerns across four layers:
 
 ```
+lib/
 ├── core/           # Constants, utilities, helpers
 ├── data/           # Data models
 ├── domain/         # Business logic (calculators, services)
 └── presentation/   # UI components (screens, widgets)
 ```
 
-For detailed architecture documentation, see [REFACTORING_GUIDE.md](REFACTORING_GUIDE.md).
+For detailed architecture documentation, refer to [REFACTORING_GUIDE.md](REFACTORING_GUIDE.md).
 
-## 🚀 Getting Started
+---
+
+## Getting Started
 
 ### Prerequisites
 
-- Flutter SDK (>=3.0.0 <4.0.0)
+- Flutter SDK `>=3.0.0 <4.0.0`
 - Dart SDK
-- Android Studio / VS Code
+- Android Studio or VS Code
 - Git
 
 ### Installation
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/yourusername/lightning-risk-assessment-calculator.git
-   cd lightning-risk-assessment-calculator
-   ```
-
-2. **Install dependencies**
-   ```bash
-   flutter pub get
-   ```
-
-3. **Run the application**
-   ```bash
-   flutter run
-   ```
-
-### Building for Production
-
-**Android:**
 ```bash
+# Clone the repository
+git clone https://github.com/aviavinas01/lightning-risk-assessment-calculator.git
+cd lightning-risk-assessment-calculator
+
+# Install dependencies
+flutter pub get
+
+# Run the application
+flutter run
+```
+
+### Production Builds
+
+```bash
+# Android
 flutter build apk --release
-```
 
-**iOS:**
-```bash
+# iOS
 flutter build ios --release
-```
 
-**Windows:**
-```bash
+# Windows
 flutter build windows --release
-```
 
-**Web:**
-```bash
+# Web
 flutter build web --release
 ```
 
-## 📖 Usage
+---
 
-### Basic Workflow
+## Usage
 
-1. **Enter Structure Parameters**
-   - Dimensions (length, width, height)
-   - Location factor
-   - Construction material
-   - Lightning flash density (NG)
+### Workflow
 
-2. **Configure Protection Systems**
-   - LPS status and class
-   - SPD protection level
-   - Shielding configuration
+1. **Structure Parameters** — Enter dimensions (L × W × H), location factor, construction material, and lightning flash density (NG).
+2. **Protection Systems** — Configure LPS class, SPD protection level, and shielding.
+3. **Line Parameters** — Define power and telecom line configuration, installation type, and shielding.
+4. **Safety Parameters** — Set fire protection measures, touch voltage protection, and floor surface material.
+5. **Risk Calculation** — View real-time results with full risk component breakdown.
+6. **Export** — Generate and share a PDF report.
 
-3. **Define Line Parameters**
-   - Power line configuration
-   - Telecom line configuration
-   - Installation type and shielding
-
-4. **Set Safety Parameters**
-   - Fire protection measures
-   - Touch voltage protection
-   - Floor surface material
-
-5. **Calculate Risk**
-   - View results in real-time
-   - Analyze risk components
-   - Check protection requirements
-
-6. **Export Report**
-   - Generate PDF report
-   - Share or print results
-
-### Example Calculation
+### Example
 
 ```dart
 import 'package:lightning_risk_assessment/domain/services/risk_calculator_service.dart';
 import 'package:lightning_risk_assessment/data/models/zone_parameters.dart';
 
-// Create parameters
 final params = ZoneParameters(
   length: 15.0,
   width: 20.0,
@@ -127,119 +103,122 @@ final params = ZoneParameters(
   locationFactorKey: 'Isolated Structure (Within a distance of 3H)',
   lightningFlashDensity: 8.0,
   environmentalFactorKey: 'Rural',
-  // ... other parameters
+  // ... additional parameters
 );
 
-// Calculate risk
 final service = RiskCalculatorService();
 final result = await service.calculateRisk(params);
 
-// Check results
 print('R1 (Loss of human life): ${result.formattedR1}');
 print('Protection required: ${result.protectionRequired}');
 print('Protection level: ${result.protectionLevel}');
 ```
 
-## 📚 Technical Documentation
+---
 
-### IEC 62305-2 Implementation
+## IEC 62305-2 Implementation
 
-The application implements the following IEC 62305-2 calculations:
+### Collection Areas
 
-#### Collection Areas
-- **AD**: Flashes to structure
-- **AM**: Flashes near structure
-- **AL**: Flashes to incoming lines
-- **AI**: Flashes near incoming lines
-- **ADJ**: Flashes to adjacent structure
+| Symbol | Description |
+|--------|-------------|
+| AD | Flashes to structure |
+| AM | Flashes near structure |
+| AL | Flashes to incoming lines |
+| AI | Flashes near incoming lines |
+| ADJ | Flashes to adjacent structure |
 
-#### Number of Dangerous Events
-- **ND**: Flashes to structure
-- **NM**: Flashes near structure
-- **NL**: Flashes to lines
-- **NI**: Flashes near lines
-- **NDJ**: Flashes to adjacent structure
+### Number of Dangerous Events
 
-#### Probability of Damage
-- **PA**: Injury to living beings (structure)
-- **PB**: Physical damage (structure)
-- **PC**: System failure (structure)
-- **PM**: System failure (near structure)
-- **PU**: Injury to living beings (lines)
-- **PV**: Physical damage (lines)
-- **PW**: System failure (lines)
-- **PZ**: System failure (near lines)
+| Symbol | Description |
+|--------|-------------|
+| ND | Flashes to structure |
+| NM | Flashes near structure |
+| NL | Flashes to lines |
+| NI | Flashes near lines |
+| NDJ | Flashes to adjacent structure |
 
-#### Risk Components
-- **RA**: Risk of injury (structure)
-- **RB**: Risk of physical damage (structure)
-- **RC**: Risk of system failure (structure)
-- **RM**: Risk of system failure (near structure)
-- **RU**: Risk of injury (lines)
-- **RV**: Risk of physical damage (lines)
-- **RW**: Risk of system failure (lines)
-- **RZ**: Risk of system failure (near lines)
+### Probability of Damage
 
-#### Total Risks
-- **R1**: Loss of human life
-- **R2**: Loss of service to public
-- **R3**: Loss of cultural heritage
-- **R4**: Economic loss
+| Symbol | Description |
+|--------|-------------|
+| PA | Injury to living beings (structure) |
+| PB | Physical damage (structure) |
+| PC | System failure (structure) |
+| PM | System failure (near structure) |
+| PU | Injury to living beings (lines) |
+| PV | Physical damage (lines) |
+| PW | System failure (lines) |
+| PZ | System failure (near lines) |
 
-### Code Organization
+### Risk Components
 
-#### Core Layer (`lib/core/`)
+| Symbol | Description |
+|--------|-------------|
+| RA | Risk of injury (structure) |
+| RB | Risk of physical damage (structure) |
+| RC | Risk of system failure (structure) |
+| RM | Risk of system failure (near structure) |
+| RU | Risk of injury (lines) |
+| RV | Risk of physical damage (lines) |
+| RW | Risk of system failure (lines) |
+| RZ | Risk of system failure (near lines) |
 
-**Constants:**
-- `iec_standards/` - All IEC 62305-2 standard factors and thresholds
-- `app_constants.dart` - Application-level constants
-- `calculation_constants.dart` - Calibration and precision factors
+### Total Risks
 
-**Utilities:**
-- `calculation_helpers.dart` - Reusable calculation functions
-- `validators.dart` - Input validation utilities
-- `formatters.dart` - Data formatting utilities
+| Symbol | Description |
+|--------|-------------|
+| R1 | Loss of human life |
+| R2 | Loss of service to public |
+| R3 | Loss of cultural heritage |
+| R4 | Economic loss |
 
-#### Data Layer (`lib/data/`)
+---
 
-**Models:**
-- `zone_parameters.dart` - Input parameters model
-- `risk_result.dart` - Calculation results model
+## Code Organization
 
-#### Domain Layer (`lib/domain/`)
+### Core Layer (`lib/core/`)
 
-**Calculators:**
-- `collection_area_calculator.dart` - Collection area calculations
-- `dangerous_events_calculator.dart` - Dangerous events calculations
-- `probability_calculator.dart` - Probability calculations
-- `risk_component_calculator.dart` - Risk component calculations
+- `iec_standards/` — IEC 62305-2 standard factors and thresholds
+- `app_constants.dart` — Application-level constants
+- `calculation_constants.dart` — Calibration and precision factors
+- `calculation_helpers.dart` — Reusable calculation functions
+- `validators.dart` — Input validation
+- `formatters.dart` — Data formatting utilities
 
-**Services:**
-- `risk_calculator_service.dart` - Main calculation orchestrator
-- `pdf_generator_service.dart` - PDF export service
+### Data Layer (`lib/data/`)
 
-#### Presentation Layer (`lib/presentation/`)
+- `zone_parameters.dart` — Input parameters model
+- `risk_result.dart` — Calculation results model
 
-**Screens:**
-- `home_screen.dart` - Main application screen with tabs
+### Domain Layer (`lib/domain/`)
 
-**Widgets:**
-- `forms/risk_assessment_form.dart` - Input form
-- `results/results_display.dart` - Results display
-- `common/` - Reusable UI components
+- `collection_area_calculator.dart` — Collection area calculations
+- `dangerous_events_calculator.dart` — Dangerous events calculations
+- `probability_calculator.dart` — Probability calculations
+- `risk_component_calculator.dart` — Risk component calculations
+- `risk_calculator_service.dart` — Main orchestration service
+- `pdf_generator_service.dart` — PDF export service
 
-## 🧪 Testing
+### Presentation Layer (`lib/presentation/`)
 
-### Run Tests
+- `home_screen.dart` — Main tabbed application screen
+- `forms/risk_assessment_form.dart` — Input form
+- `results/results_display.dart` — Results display
+- `common/` — Reusable UI components
+
+---
+
+## Testing
 
 ```bash
-# All tests
+# Run all tests
 flutter test
 
-# Specific test file
+# Run a specific test file
 flutter test test/calculator_test.dart
 
-# With coverage
+# Run with coverage
 flutter test --coverage
 ```
 
@@ -255,94 +234,87 @@ test/
 └── integration/            # Integration tests
 ```
 
-## 📊 Performance
+---
 
-- **Calculation Time**: < 500ms for complete assessment
-- **Memory Usage**: < 100MB typical
-- **Startup Time**: < 2s on most devices
-- **PDF Generation**: < 3s for standard report
+## Performance
 
-## 🔒 Data Privacy
-
-- All calculations performed locally
-- No data sent to external servers
-- No user tracking or analytics
-- Complete offline functionality
-
-## 🤝 Contributing
-
-Contributions are welcome! Please follow these guidelines:
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/AmazingFeature`)
-3. Follow the coding standards (see [REFACTORING_GUIDE.md](REFACTORING_GUIDE.md))
-4. Write tests for new functionality
-5. Update documentation
-6. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-7. Push to the branch (`git push origin feature/AmazingFeature`)
-8. Open a Pull Request
-
-### Coding Standards
-
-- Follow Dart/Flutter style guide
-- Use meaningful variable names
-- Document public APIs
-- Write unit tests for business logic
-- Keep functions focused and small
-- Use const constructors where possible
-
-## 📝 Changelog
-
-### Version 2.0.0 (October 2025)
-- ✨ Complete code refactoring for maintainability
-- 📚 Comprehensive documentation
-- 🏗️ Modular calculator architecture
-- 🎨 Improved code organization
-- ⚡ Performance optimizations
-- 🧪 Enhanced test coverage
-
-### Version 1.0.0
-- 🎉 Initial release
-- ✅ IEC 62305-2 calculations
-- 📄 PDF report generation
-- 📱 Mobile and desktop support
-
-## � Known Issues
-
-- R2, R3, R4 calculations are placeholders (planned for v2.1)
-- Multi-zone assessment not yet implemented (planned for v2.2)
-
-## 📞 Support
-
-For support, questions, or feature requests:
-- 📧 Email: support@example.com
-- 🐛 Issues: [GitHub Issues](https://github.com/yourusername/lightning-risk-assessment-calculator/issues)
-- 📖 Documentation: [Wiki](https://github.com/yourusername/lightning-risk-assessment-calculator/wiki)
-
-## � License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🙏 Acknowledgments
-
-- IEC 62305-2 International Standard
-- Flutter and Dart teams
-- Open source community
-- All contributors
-
-## 📚 References
-
-1. **IEC 62305-2:2010** - Protection against lightning - Part 2: Risk management
-2. **IEC 62305-1:2010** - Protection against lightning - Part 1: General principles
-3. **IEC 62305-3:2010** - Protection against lightning - Part 3: Physical damage to structures and life hazard
-4. **IEC 62305-4:2010** - Protection against lightning - Part 4: Electrical and electronic systems within structures
-
-## 🌟 Star History
-
-If you find this project helpful, please consider giving it a star ⭐
+| Metric | Target |
+|--------|--------|
+| Complete assessment | < 500 ms |
+| Memory usage | < 100 MB |
+| Application startup | < 2 s |
+| PDF generation | < 3 s |
 
 ---
 
-**Made with ❤️ by the Development Team**
+## Data Privacy
 
-**Last Updated:** October 2025
+All calculations are performed locally on-device. No data is transmitted to external servers, and there is no user tracking or analytics. The application is fully functional offline.
+
+---
+
+## Known Limitations
+
+- R2, R3, and R4 calculations are currently placeholders — planned for v2.1.
+- Multi-zone assessment is not yet implemented — planned for v2.2.
+
+---
+
+## Contributing
+
+1. Fork the repository.
+2. Create a feature branch: `git checkout -b feature/your-feature`
+3. Follow the coding standards in [REFACTORING_GUIDE.md](REFACTORING_GUIDE.md).
+4. Write unit tests for any new business logic.
+5. Commit your changes: `git commit -m 'Add your feature'`
+6. Push and open a Pull Request.
+
+### Coding Standards
+
+- Follow the official Dart/Flutter style guide.
+- Use descriptive, unambiguous variable names.
+- Document all public APIs.
+- Keep functions small and single-purpose.
+- Use `const` constructors wherever possible.
+
+---
+
+## Changelog
+
+### v2.0.0 — October 2025
+- Complete code refactoring for long-term maintainability
+- Modular calculator architecture
+- Comprehensive documentation
+- Performance optimizations
+- Expanded test coverage
+
+### v1.0.0
+- Initial release
+- IEC 62305-2 calculation engine
+- PDF report generation
+- Mobile and desktop support
+
+---
+
+## Support
+
+| Channel | Details |
+|---------|---------|
+| Email | [EMAIL_ADDRESS] |
+| Bug Reports | [GitHub Issues](https://github.com/aviavinas01/lightning-risk-assessment-calculator/issues) |
+| Documentation | [Project Wiki](https://github.com/aviavinas01/lightning-risk-assessment-calculator/wiki) |
+
+---
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
+
+---
+
+## References
+
+1. IEC 62305-2:2010 — Protection against lightning: Risk management
+2. IEC 62305-1:2010 — Protection against lightning: General principles
+3. IEC 62305-3:2010 — Protection against lightning: Physical damage to structures and life hazard
+4. IEC 62305-4:2010 — Protection against lightning: Electrical and electronic systems within structures
