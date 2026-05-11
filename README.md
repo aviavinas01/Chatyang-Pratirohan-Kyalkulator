@@ -51,8 +51,8 @@ For detailed architecture documentation, refer to [REFACTORING_GUIDE.md](REFACTO
 
 ```bash
 # Clone the repository
-git clone https://github.com/aviavinas01/lightning-risk-assessment-calculator.git
-cd lightning-risk-assessment-calculator
+git clone https://github.com/aviavinas01/chatyang-pratirohan-kyalkulator.git
+cd chatyang-pratirohan-kyalkulator
 
 # Install dependencies
 flutter pub get
@@ -301,8 +301,8 @@ All calculations are performed locally on-device. No data is transmitted to exte
 | Channel | Details |
 |---------|---------|
 | Email | [EMAIL_ADDRESS] |
-| Bug Reports | [GitHub Issues](https://github.com/aviavinas01/lightning-risk-assessment-calculator/issues) |
-| Documentation | [Project Wiki](https://github.com/aviavinas01/lightning-risk-assessment-calculator/wiki) |
+| Bug Reports | [GitHub Issues](https://github.com/aviavinas01/chatyang-pratirohan-kyalkulator/issues) |
+| Documentation | [Project Wiki](https://github.com/aviavinas01/chatyang-pratirohan-kyalkulator/wiki) |
 
 ---
 
