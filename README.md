@@ -1,4 +1,4 @@
-# चट्याङ प्रतिरोहण क्याल्कुलेटर 0.४
+# Lightning Risk Assessment Calculator
 
 A professional-grade Flutter application for lightning risk assessment in full compliance with **IEC 62305-2** international standards. Built for engineers and safety professionals who need accurate, auditable calculations and exportable reports.
 
