@@ -1,4 +1,4 @@
-# Lightning Risk Assessment Calculator
+# Chatyang Pratirohan Kyalkulator
 
 A professional-grade Flutter application for lightning risk assessment in full compliance with **IEC 62305-2** international standards. Built for engineers and safety professionals who need accurate, auditable calculations and exportable reports.
 
@@ -51,8 +51,8 @@ For detailed architecture documentation, refer to [REFACTORING_GUIDE.md](REFACTO
 
 ```bash
 # Clone the repository
-git clone https://github.com/aviavinas01/chatyang-pratirohan-kyalkulator.git
-cd chatyang-pratirohan-kyalkulator
+git clone https://github.com/aviavinas01/Chatyang-Pratirohan-Kyalkulator.git
+cd Chatyang-Pratirohan-Kyalkulator
 
 # Install dependencies
 flutter pub get
@@ -301,8 +301,8 @@ All calculations are performed locally on-device. No data is transmitted to exte
 | Channel | Details |
 |---------|---------|
 | Email | [EMAIL_ADDRESS] |
-| Bug Reports | [GitHub Issues](https://github.com/aviavinas01/chatyang-pratirohan-kyalkulator/issues) |
-| Documentation | [Project Wiki](https://github.com/aviavinas01/chatyang-pratirohan-kyalkulator/wiki) |
+| Bug Reports | [GitHub Issues](https://github.com/aviavinas01/Chatyang-Pratirohan-Kyalkulator/issues) |
+| Documentation | [Project Wiki](https://github.com/aviavinas01/Chatyang-Pratirohan-Kyalkulator/wiki) |
 
 ---
 
